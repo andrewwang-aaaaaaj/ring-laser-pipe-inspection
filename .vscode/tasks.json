@@ -1,0 +1,113 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1. Build dataset + inspection",
+      "type": "shell",
+      "command": "C:\\Users\\wanga\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+      "args": [
+        "run_engineering.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}"
+        }
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "2. Start replay console",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv-open3d\\Scripts\\python.exe",
+      "args": [
+        "-u",
+        "src\\engineering\\replay_app.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "3. Run 50-case benchmark",
+      "type": "shell",
+      "command": "C:\\Users\\wanga\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+      "args": [
+        "-m",
+        "src.engineering.benchmark",
+        "--trials",
+        "50"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}"
+        }
+      },
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "4. Open Open3D viewer",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv-open3d\\Scripts\\python.exe",
+      "args": [
+        "view_open3d.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONPATH": "${workspaceFolder};D:\\o3d_link"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "5. Open3D headless PNG",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv-open3d\\Scripts\\python.exe",
+      "args": [
+        "view_open3d.py",
+        "--headless"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONPATH": "${workspaceFolder};D:\\o3d_link"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Engineering: build dataset + inspection",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "C:\\Users\\wanga\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+      "program": "${workspaceFolder}\\run_engineering.py",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Replay: Dash console",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}\\.venv-open3d\\Scripts\\python.exe",
+      "program": "${workspaceFolder}\\src\\engineering\\replay_app.py",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "serverReadyAction": {
+        "pattern": "Replay console: (http://127\\.0\\.0\\.1:8050/)",
+        "uriFormat": "%s",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "Benchmark: 50 random cases",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "C:\\Users\\wanga\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+      "module": "src.engineering.benchmark",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}"
+      },
+      "args": [
+        "--trials",
+        "50"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Open3D: view reconstruction",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}\\.venv-open3d\\Scripts\\python.exe",
+      "program": "${workspaceFolder}\\view_open3d.py",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder};D:\\o3d_link"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Open3D: headless PNG",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}\\.venv-open3d\\Scripts\\python.exe",
+      "program": "${workspaceFolder}\\view_open3d.py",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder};D:\\o3d_link"
+      },
+      "args": [
+        "--headless"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": false
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "folders": [
+    {
+      "name": "ring_laser_sim",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "python.defaultInterpreterPath": "C:\\Users\\wanga\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+    "python.analysis.extraPaths": [
+      ".",
+      ".venv-open3d/Lib/site-packages"
+    ],
+    "terminal.integrated.cwd": "."
+  }
+}

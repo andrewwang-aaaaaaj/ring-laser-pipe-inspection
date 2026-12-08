@@ -1,0 +1,29 @@
+{
+  "python.defaultInterpreterPath": "C:\\Users\\wanga\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+  "python.analysis.extraPaths": [
+    "${workspaceFolder}",
+    "${workspaceFolder}\\.venv-open3d\\Lib\\site-packages"
+  ],
+  "python.analysis.diagnosticMode": "workspace",
+  "python.analysis.typeCheckingMode": "basic",
+  "python.terminal.activateEnvironment": false,
+  "terminal.integrated.defaultProfile.windows": "PowerShell",
+  "terminal.integrated.cwd": "${workspaceFolder}",
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/*.pyc": true,
+    "**/.pytest_cache": true,
+    "**/pip-*": true,
+    "**/edge_*": true
+  },
+  "search.exclude": {
+    "**/outputs": true,
+    "**/outputs_engineering": true,
+    "**/.venv-open3d": true,
+    "**/pip-*": true,
+    "**/edge_*": true
+  },
+  "jupyter.notebookFileRoot": "${workspaceFolder}"
+}

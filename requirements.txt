@@ -1,0 +1,11 @@
+numpy>=1.24
+Pillow>=9.0
+
+# Optional: only for OpenCV morphology / ellipse fitting.
+# opencv-python>=4.8
+
+# Engineering replay console (installed in .venv-open3d):
+# dash>=4.0
+# plotly>=6.0
+# waitress>=3.0
+# open3d>=0.20.0
