@@ -1,5 +1,35 @@
 # -*- coding: utf-8 -*-
-"""Reconstruct wall radius from the ring image and produce engineering outputs."""
+"""环形激光图像 -> 管壁半径 -> 缺陷图 -> 工程输出。
+
+这个模块是“像素到毫米”的核心，不依赖深度学习，也不依赖 ROS。
+输入是数据集目录，输出是点云、缺陷 JSON、指标和回放 UI 数据。
+
+处理链
+------
+1. ``extract_ring``：在每帧图像里找 720 个角度的激光环半径 ρ(θ)，单位 px。
+2. ``radius_from_rho``：用锥镜-单目标定把 ρ 换成人可读的物理半径 R(θ)，单位 mm。
+3. ``_fourier_baseline``：用 2 阶 Fourier 拟合椭圆度/偏心，得到理想基准 r_fit(θ)。
+4. ``delta = R - r_fit``：正值为凸起，负值为凹陷。
+5. ``detect_defects``：用稳健阈值找连续角段，输出角度、轴向、幅值、类型、置信度。
+6. ``run_inspection``：逐帧执行以上步骤，拼成全局点云和 121×720 的缺陷图，
+   并写出 ``global.ply``、``reconstruction.npz``、``metrics.json``、``ui_data.json``。
+
+坐标与单位约定
+--------------
+- 图像坐标：x 向右、y 向下，原点在左上角；相机内参使用 ``cx, cy``。
+- 角度 θ：从 +x 轴逆时针，0..2π；输出 JSON 时转成 0..360°。
+- 轴向 z：沿管道轴，单位 mm；逐帧检测使用 ``z_est_mm``，NPZ 里另存 ``z_true_mm``。
+- 半径 R、Δr：单位 mm；像素半径 ρ 单位 px。
+- 当前数据是合成 pinhole 图像，畸变为 0；真实相机必须先做畸变校正。
+
+重要限制
+--------
+- 固定 ρ 搜索范围 130..330 px，换镜头/锥镜/管径后要按 ``cone.scale`` 重算。
+- 阈值里含绝对亮度，真实曝光变化大时要做亮度归一化。
+- 5 点圆周中值会削弱特别窄的缺陷；720 个角度点约 0.5°/点。
+- 2 阶 Fourier 适合椭圆度/偏心主导的管段，三瓣变形会被当成缺陷或吸收进基准。
+- ``reconstruction.npz`` 的 ``z_mm`` 是真值，逐帧检测/UI 的 z 是估计值，报告时需统一口径。
+"""
 from __future__ import annotations
 
 import csv
@@ -19,6 +49,12 @@ from .pipe_scene import write_mesh_ply
 # Ring extraction
 # ---------------------------------------------------------------------------
 def _bilinear(img, x, y):
+    """双线性插值。
+
+    为什么要自己写：极坐标采样点通常落在四个像素之间，
+    最近邻会带来 1 px 级的量化误差，直接进入半径反演。
+    这里把所有坐标裁剪到图像内，避免越界索引。
+    """
     h, w = img.shape
     x = np.clip(x, 0, w - 2)
     y = np.clip(y, 0, h - 2)
@@ -34,6 +70,12 @@ def _bilinear(img, x, y):
 
 
 def _circular_median(values, k=5):
+    """圆周中值滤波，专门处理 0°/360° 接缝。
+
+    普通中值滤波会在首尾各丢 half 个点；这里把尾部拼到头部、
+    头部拼到尾部，再做滑动窗口中值，保证每个角度都有完整邻域。
+    k 强制为奇数，默认 5 点（720 个角度下约 2.5°）。
+    """
     k = max(3, int(k) | 1)
     half = k // 2
     padded = np.concatenate([values[-half:], values, values[:half]])
@@ -43,9 +85,55 @@ def _circular_median(values, k=5):
 
 def extract_ring(image_path: Path, cam: CameraSpec, cone: ConeMirrorSpec,
                  n_theta: int = 720, rho_min: float = 130.0, rho_max: float = 330.0):
+    """从单帧图像提取 720 个角度的环线半径。
+
+    参数
+    ----
+    image_path : Path
+        1280×720 JPEG/PNG。
+    cam : CameraSpec
+        相机内参、分辨率。
+    cone : ConeMirrorSpec
+        锥镜半角、锥镜半径、相机到锥镜距离；用于像素半径到物理半径的换算。
+    n_theta : int
+        角度采样数，默认 720（0.5°/点）。
+    rho_min/rho_max : float
+        极坐标搜索范围，单位 px。当前相机/锥镜下环线约 225 px；
+        换管径或镜头后必须按 ``cone.scale`` 重新估算。
+
+    返回
+    ----
+    theta : (720,) ndarray
+        0..2π。
+    rho : (720,) ndarray
+        亚像素环线半径，px。
+    radius : (720,) ndarray
+        物理半径，mm。
+    valid : (720,) bool
+        哪些角度是强峰，哪些是插值补出来的。
+    peak : (720,) ndarray
+        峰值强度，可用于诊断曝光/反光。
+
+    算法
+    ----
+    1. 用 ``0.68R + 0.22G + 0.10B`` 做红色激光响应，不用单通道 R，
+       是为了压住棕色铸铁背景。
+    2. 在 720×401 的极坐标网格上双线性采样，ρ 步长 0.5 px。
+    3. 沿 ρ 做 3 点平滑后取 argmax，再用抛物线做亚像素修正。
+    4. 用 20% 分位峰值自适应剔除弱峰/断线，少于 30 个有效角度直接报错。
+    5. 无效角度在圆周上线性插值，再做 5 点圆周中值。
+    6. 通过 ``radius_from_rho`` 换成毫米。
+
+    注意
+    ----
+    当前没有调用 ``cv2.undistort``；合成图畸变为 0 没问题，
+    真实相机必须先去畸变，否则边缘角度会有系统误差。
+    """
     rgb = np.asarray(Image.open(image_path).convert("RGB"), dtype=np.float32)
+    # 红色激光的“红偏置”响应：纯 R 通道会把棕色管壁也当成激光。
     score = 0.68 * rgb[..., 0] + 0.22 * rgb[..., 1] + 0.10 * rgb[..., 2]
     theta = np.linspace(0.0, 2.0 * np.pi, n_theta, endpoint=False)
+    # 0.5 px 的径向栅格：细于 0.5 px 的环线位移不会丢，但计算量是 401 列。
     rho_grid = np.arange(rho_min, rho_max + 0.5, 0.5)
     cos_t, sin_t = np.cos(theta), np.sin(theta)
     # (n_theta, n_rho)
@@ -57,7 +145,8 @@ def extract_ring(image_path: Path, cam: CameraSpec, cone: ConeMirrorSpec,
     rho = rho_grid[k].astype(float)
     peak = prof[np.arange(n_theta), k]
 
-    # Sub-pixel parabola around the peak.
+    # 抛物线亚像素：标准公式给出“索引偏移”，再乘 0.5 px/索引。
+    # 这里保留 *0.5 两次，是为了让读者看出“半像素栅格”这一步。
     good = (k > 0) & (k < len(rho_grid) - 1)
     for i in np.nonzero(good)[0]:
         y0, y1, y2 = prof[i, k[i] - 1], prof[i, k[i]], prof[i, k[i] + 1]
@@ -65,7 +154,8 @@ def extract_ring(image_path: Path, cam: CameraSpec, cone: ConeMirrorSpec,
         if abs(den) > 1e-6:
             rho[i] += 0.5 * (y0 - y2) / den * 0.5
 
-    # Reject weak/dropout bins and interpolate them on the circle.
+    # 剔除弱峰/断线：绝对下限 12 灰度，兼取 20% 分位峰的 55%。
+    # 这样既有“最低信噪比”，又随整帧亮度自适应。
     thresh = max(12.0, float(np.percentile(peak, 20)) * 0.55)
     valid = peak >= thresh
     if valid.sum() < 30:
@@ -84,6 +174,22 @@ def extract_ring(image_path: Path, cam: CameraSpec, cone: ConeMirrorSpec,
 # Baseline and defect logic
 # ---------------------------------------------------------------------------
 def _fourier_baseline(theta, r, order=2, sigma=3.0, iters=4):
+    """用低阶 Fourier 拟合“没有缺陷时的理想截面”。
+
+    模型：
+        r_fit(θ) = a0 + Σ_{k=1..order} [a_k cos(kθ) + b_k sin(kθ)]
+
+    - 1 阶项：相机/锥镜/管子的偏心、倾斜（相当于圆仍圆，但中心偏了）。
+    - 2 阶项：椭圆度（DN 管常见的加工/受力变形）。
+    - 更高阶：三瓣、局部凹陷等；默认不放到基准里，否则会把缺陷吸收掉。
+
+    稳健性：
+    每轮用残差的 3σ 截断，最多 4 轮。缺陷点会在第二轮被剔除，
+    不会把“基准”拉向缺陷本身。
+
+    返回：
+        r_fit(θ), coef, 最终参与拟合的 mask
+    """
     mask = np.isfinite(r)
     coef = None
     for _ in range(iters):
@@ -109,6 +215,7 @@ def _fourier_baseline(theta, r, order=2, sigma=3.0, iters=4):
 
 
 def _fourier_eval(theta, coef, order):
+    """按 ``_fourier_baseline`` 的模型计算拟合值。"""
     cols = [np.ones_like(theta)]
     for k in range(1, order + 1):
         cols += [np.cos(k * theta), np.sin(k * theta)]
@@ -116,16 +223,44 @@ def _fourier_eval(theta, coef, order):
 
 
 def detect_defects(theta, delta, z_mm, threshold_mm=0.34):
-    """Connected angular groups above a robust threshold."""
+    """从一帧的 Δr(θ) 中找缺陷。
+
+    参数
+    ----
+    theta : (N,) 0..2π
+    delta : (N,) 半径偏差，mm；正凸负凹
+    z_mm : 当前帧轴向位置，mm
+    threshold_mm : 绝对下限，默认 0.34 mm
+
+    返回
+    ----
+    list[dict]，每个 dict 是一条缺陷：
+        kind, theta_deg, z_mm, amplitude_mm, width_deg, crest, snr, confidence
+
+    核心步骤
+    --------
+    1. 5 点圆周中值，压掉单角度反光/断线尖峰。
+    2. median/MAD 稳健噪声：``noise = 1.4826 * MAD``。
+    3. 阈值 ``max(0.34, 4*noise)``：噪声大时自动抬高，避免误报。
+    4. 二值 mask 按圆周连续段切分，并合并跨 0°/360° 的段。
+    5. 每段取 |Δr| 最大点为幅值；用 |Δr|^1.4 加权求角度中心。
+    6. ``crest = |amp| / mean(|vals|)``：
+       - 高斯状凸起，能量集中，crest 大 -> bump；
+       - 平台状台阶，能量平均，crest 小 -> step；
+       - 负值 -> dent。
+    7. 置信度是启发式 ``0.55 + 0.06*snr``，上限 0.99，不是校准概率。
+    """
     d = _circular_median(delta, 5)
+    # median/MAD 比 mean/std 抗缺陷污染；1.4826 让 MAD 与高斯 σ 同量纲。
     med = np.median(d)
     mad = np.median(np.abs(d - med)) + 1e-6
     noise = 1.4826 * mad
+    # 4σ 经验阈值：合成图噪声约 0.01 mm，0.34 mm 绝对下限保证小缺陷不漏。
     thr = max(threshold_mm, 4.0 * noise)
     mask = np.abs(d) > thr
     if not mask.any():
         return []
-    # Split the circular mask into runs; merge a run crossing 0/360.
+    # 把圆周二值 mask 切成连续段；0° 和 360° 是同一处，需要合并。
     idx = np.nonzero(mask)[0]
     runs = []
     start = idx[0]
@@ -153,8 +288,9 @@ def detect_defects(theta, delta, z_mm, threshold_mm=0.34):
         if abs(amp) < threshold_mm:
             continue
         abs_vals = np.abs(vals)
+        # crest 衡量“能量集中度”：高斯 bump 高，平台 step 低。
         crest = float(abs(amp) / (np.mean(abs_vals) + 1e-6))
-        # Weighted centroid of the run, using |delta| as weight.
+        # 用 |Δr|^1.4 加权求角度中心，让峰值附近主导，边缘肩部权重低。
         w = np.abs(vals) ** 1.4
         ang = theta[ids]
         # Work near the run centre to avoid 0/2pi wrap.
@@ -164,8 +300,8 @@ def detect_defects(theta, delta, z_mm, threshold_mm=0.34):
         width = float(np.rad2deg(ang[-1] - ang[0]))
         snr = abs(amp) / max(noise, 1e-6)
         kind = "bump" if amp > 0 else "dent"
-        # A step/ledge is a positive plateau, not a Gaussian bump.  Using
-        # width alone mislabels broad bumps; flatness separates the two.
+        # 台阶是“正向平台”，不是高斯凸起。只看宽度会把宽 bump 误判成 step，
+        # 所以用 crest（能量集中度）区分：平台 crest 小，高斯 crest 大。
         if kind == "bump" and crest <= 1.25:
             kind = "step"
         out.append({
@@ -182,6 +318,10 @@ def detect_defects(theta, delta, z_mm, threshold_mm=0.34):
 
 
 def _color(delta, vmax):
+    """Δr -> RGB：负值蓝、0 灰、正值红。
+
+    用连续插值而不是硬分档，点云看起来不会像“三种颜色拼出来的”。
+    """
     t = np.clip(np.asarray(delta) / max(vmax, 1e-6), -1, 1)
     c = np.ones((len(t), 3), dtype=float)
     neg = t < 0
@@ -196,6 +336,11 @@ def _color(delta, vmax):
 
 
 def _write_ply(path: Path, points, colors):
+    """写 ASCII PLY，字段与 CloudCompare/Open3D/MeshLab 兼容。
+
+    这里故意用 ASCII，方便老师用文本编辑器直接检查前几行；
+    87k 点约 2.5 MB，代价可接受。真实大点云应换 binary_little_endian。
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="ascii") as f:
         f.write("ply\nformat ascii 1.0\n")
@@ -208,12 +353,18 @@ def _write_ply(path: Path, points, colors):
 
 
 def _read_csv(path: Path):
+    """读 CSV；``utf-8-sig`` 兼容 Excel 导出的 BOM。"""
     with open(path, "r", encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     return rows
 
 
 def _nearest_idx(stamps, t_ns):
+    """在有序时间戳里找离 ``t_ns`` 最近的样本。
+
+    相机 5 Hz、IMU 200 Hz、odom 50 Hz，三者不同步；
+    这里按时间戳做最近邻，而不是按数组下标硬对齐。
+    """
     arr = np.asarray(stamps, dtype=np.int64)
     i = int(np.searchsorted(arr, int(t_ns)))
     if i <= 0:
@@ -224,10 +375,16 @@ def _nearest_idx(stamps, t_ns):
 
 
 def _angle_diff(a, b):
+    """两个角度的最小圆周差，单位度；输入弧度。"""
     return abs(float(np.rad2deg(np.arctan2(np.sin(a - b), np.cos(a - b)))))
 
 
 def _resample_circular(src_theta, values, dst_theta):
+    """把真值角度网格重采样到检测角度网格。
+
+    真值来自 ``wall_maps.npz``，角度数可能与 720 不同；
+    先按 2π 周期拼接再线性插值，避免 0/360 处断崖。
+    """
     src_theta = np.asarray(src_theta, dtype=float)
     values = np.asarray(values, dtype=float)
     order = np.argsort(src_theta)
@@ -239,12 +396,39 @@ def _resample_circular(src_theta, values, dst_theta):
 
 
 def run_inspection(dataset_dir: str | Path, out_dir: str | Path | None = None):
+    """对工程数据集逐帧反演，输出点云/缺陷/指标/UI 数据。
+
+    参数
+    ----
+    dataset_dir : 数据集根目录，需包含 ``dataset.json``、
+        ``camera/images``、``imu/imu.csv``、``odom/wheel_odom.csv``、
+        ``ground_truth/wall_maps.npz``。
+    out_dir : 输出目录；默认 ``dataset_dir.parent / "inspection"``。
+
+    输出
+    ----
+    pointcloud/frame_%06d.ply : 每帧 720 点
+    pointcloud/global.ply     : 121×720 = 87,120 点
+    reconstruction.npz        : theta/z_mm/r_map/rho_map/delta_map/points/delta_points
+    detections/frame_*.json   : 逐帧检测
+    detections/defects.json   : 跨帧聚类后的唯一缺陷
+    metrics.json              : MAE/RMSE/检测数
+    ui_data.json              : 回放 UI 数据（每帧降到 360 点）
+
+    注意
+    ----
+    - ``reconstruction.npz`` 的 ``z_mm`` 用真值 ``z_true_mm``；
+      逐帧检测和 UI 的 z 用 ``z_est_mm``。做定量报告时要明确用哪一套。
+    - 指标是拿合成真值算的，不是真实样机精度。
+    """
     dataset_dir = Path(dataset_dir)
     out_dir = Path(out_dir or dataset_dir.parent / "inspection")
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "pointcloud").mkdir(exist_ok=True)
     (out_dir / "detections").mkdir(exist_ok=True)
 
+    # dataset.json 是“这次数据集的快照”，不要在这里改参数；
+    # 要改管径/缺陷/相机，应回到 config.py 重新生成数据。
     summary = json.loads((dataset_dir / "dataset.json").read_text(encoding="utf-8"))
     spec = DatasetSpec(
         name=summary["name"],
@@ -254,6 +438,8 @@ def run_inspection(dataset_dir: str | Path, out_dir: str | Path | None = None):
                                         "laser_plane_z_mm", "rho_center_px", "reflectivity"}}),
     )
     cam, cone = spec.camera, spec.cone
+    # 真值壁面：r_true 是含缺陷半径，r_base 是无缺陷基准；
+    # 两者相减才是与 delta_map 同口径的“缺陷真值”。
     wall = np.load(dataset_dir / "ground_truth" / "wall_maps.npz")
     gt_theta = wall["theta"]
     gt_r_true = wall["r_true"]
@@ -277,12 +463,15 @@ def run_inspection(dataset_dir: str | Path, out_dir: str | Path | None = None):
 
     for i, fr in enumerate(frames):
         img_path = dataset_dir / fr["image"]
+        # 1) 图像 -> 环线半径（px）
         th, rho, radius, valid, peak = extract_ring(img_path, cam, cone)
+        # 2) 理想截面基准（椭圆度/偏心），残差才是缺陷
         r_fit, coef, _ = _fourier_baseline(th, radius, order=2)
         delta = radius - r_fit
+        # 3) 轴向位置用“估计值”，因为真实系统只有编码器/IMU，不知道真值。
         z_est = float(fr["z_est_mm"])
         dets = detect_defects(th, delta, z_est)
-        # Per-frame point cloud (720 points, deterministic order).
+        # 4) 每帧 720 点：按角度顺序固定，便于后续 reshape。
         pts = np.column_stack([radius * np.cos(th), radius * np.sin(th), np.full_like(th, z_est)])
         cols = _color(delta, 1.5)
         _write_ply(out_dir / "pointcloud" / f"frame_{i:06d}.ply", pts, cols)
@@ -306,14 +495,18 @@ def run_inspection(dataset_dir: str | Path, out_dir: str | Path | None = None):
 
     points = np.vstack(all_points)
     deltas = np.concatenate(all_delta)
+    # 全局点云：121 帧 × 720 点 = 87,120 点；顺序是帧优先、角度次之。
     _write_ply(out_dir / "pointcloud" / "global.ply", points, _color(deltas, 1.5))
+    # 同时保存数组版本，Open3D 网格/Dash 回放/二次分析都从这里读，避免反复解析 PLY。
     np.savez_compressed(
         out_dir / "reconstruction.npz",
         theta=theta, z_mm=np.array([f["z_true_mm"] for f in frames], dtype=np.float32),
         r_map=r_map, rho_map=rho_map, delta_map=delta_map, points=points, delta_points=deltas,
     )
 
-    # Metrics: compare reconstructed delta map against the simulator's ground truth.
+    # 指标：把反演 delta_map 与仿真真值逐点比较。
+    # 这不是“与 CAD 比”，而是“与生成图像时用的解析 r(θ,z) 比”，
+    # 所以只能证明几何链路闭合，不能证明真实样机精度。
     true_map = np.zeros_like(delta_map)
     for i in range(n):
         true_map[i] = _resample_circular(gt_theta, gt_r_true[i] - gt_r_base[i], theta)
@@ -328,7 +521,9 @@ def run_inspection(dataset_dir: str | Path, out_dir: str | Path | None = None):
         "sensor_counts": summary.get("sensor_counts", {}),
     }
 
-    # Cluster detections across frames into unique physical defects.
+    # 跨帧聚类：同一物理缺陷在相邻帧会出现多次，甚至被标成不同 kind
+    # （bump 的肩部可能被误判成 step）。这里按空间邻近合并，
+    # 再用幅值最强的成员定最终类型，比“逐帧计数”更接近真实缺陷数。
     clusters = []
     for d in sorted(all_detections, key=lambda x: (x["z_mm"], x["theta_deg"])):
         placed = False
@@ -364,7 +559,9 @@ def run_inspection(dataset_dir: str | Path, out_dir: str | Path | None = None):
     with open(out_dir / "metrics.json", "w", encoding="utf-8") as f:
         json.dump(metrics, f, ensure_ascii=False, indent=2)
 
-    # UI data: downsample points/theta to 360 for a responsive browser replay.
+    # UI 数据：720 点直接进浏览器会让 Dash 回调过大；
+    # 这里隔点取 360 个角度，视觉上仍能看清圆，传输量减半。
+    # 注意：global.ply 仍是 720 点/帧，UI 的 120 点/帧是 replay_app 再降采样。
     step = 2
     th_ds = theta[::step]
     imu_series = _downsample_series(imu_rows, 25)
@@ -413,6 +610,11 @@ def run_inspection(dataset_dir: str | Path, out_dir: str | Path | None = None):
 
 
 def _downsample_series(rows, hz):
+    """把 200 Hz 的 IMU/50 Hz 的 odom 降到 UI 用的统一频率。
+
+    不是重采样，只是等间隔抽点；对画曲线足够，
+    但如果要做频谱/积分，应该用原始 CSV。
+    """
     if not rows:
         return {}
     t0 = int(rows[0]["stamp_ns"])
