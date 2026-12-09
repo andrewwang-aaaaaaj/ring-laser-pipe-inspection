@@ -2,7 +2,7 @@
 
 > **VSCode 部署**：双击 `环形激光虚拟仿真.code-workspace`，配置与源码地图见 [项目源码地图.md](项目源码地图.md)。工程版入口是 `run_engineering.py` + `src/engineering/replay_app.py`，`run_demo.py` 是早期 8 帧 demo。
 
-> **3D scaner 桌面版（v1.0）**：`build_3d_scaner.bat` 生成 `dist/3D scaner/`；双击其中的 `3D scaner.vbs` 启动（隐藏控制台并打开独立窗口）。图标是黑底红圈，名称固定为 `3D scaner`。
+> **3D scaner 桌面版（v1.0）**：`build_3d_scaner.bat` 生成 `dist/3D scaner/`；双击其中的 `3D scaner.bat` 启动（控制台最小化，Edge 独立窗口打开）。图标是黑底红圈，名称固定为 `3D scaner`。发布包见项目根目录 `3D scaner_v1.0_win64.zip`。
 
 这是一个**不依赖 3D 软件、不依赖真实相机**的闭环 demo：程序合成管道内壁的环形激光图像，提取激光中心线，做射线-平面三角测量，重建柱面点云，最后生成静态仪表盘和可交互 HTML。
 

@@ -3,6 +3,7 @@ setlocal
 cd /d "%~dp0"
 
 echo [1/2] Cleaning old build...
+taskkill /f /im "3D scaner.exe" >nul 2>&1
 if exist build rmdir /s /q build
 if exist "dist\3D scaner" rmdir /s /q "dist\3D scaner"
 
@@ -23,5 +24,9 @@ if errorlevel 1 (
   echo BUILD FAILED
   exit /b 1
 )
+
+copy /y "packaging\3D scaner.bat" "dist\3D scaner\3D scaner.bat" >nul
+copy /y "packaging\README_3D_scaner.txt" "dist\3D scaner\README_3D_scaner.txt" >nul
+
 echo.
-echo Done: dist\3D scaner\3D scaner.exe
+echo Done: dist\3D scaner\3D scaner.bat
