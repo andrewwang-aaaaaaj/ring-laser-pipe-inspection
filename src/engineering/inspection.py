@@ -51,7 +51,7 @@ from .pipe_scene import write_mesh_ply
 def _bilinear(img, x, y):
     """双线性插值。
 
-    为什么要自己写：极坐标采样点通常落在四个像素之间，
+    由于极坐标采样点通常落在四个像素之间，
     最近邻会带来 1 px 级的量化误差，直接进入半径反演。
     这里把所有坐标裁剪到图像内，避免越界索引。
     """
@@ -130,10 +130,10 @@ def extract_ring(image_path: Path, cam: CameraSpec, cone: ConeMirrorSpec,
     真实相机必须先去畸变，否则边缘角度会有系统误差。
     """
     rgb = np.asarray(Image.open(image_path).convert("RGB"), dtype=np.float32)
-    # 红色激光的“红偏置”响应：纯 R 通道会把棕色管壁也当成激光。
+    # 红色激光的“红偏置”响应：纯 R 通道会把棕色管壁也当成激光
     score = 0.68 * rgb[..., 0] + 0.22 * rgb[..., 1] + 0.10 * rgb[..., 2]
     theta = np.linspace(0.0, 2.0 * np.pi, n_theta, endpoint=False)
-    # 0.5 px 的径向栅格：细于 0.5 px 的环线位移不会丢，但计算量是 401 列。
+    # 0.5 px 的径向栅格：细于 0.5 px 的环线位移不会没，但计算量是 401 列
     rho_grid = np.arange(rho_min, rho_max + 0.5, 0.5)
     cos_t, sin_t = np.cos(theta), np.sin(theta)
     # (n_theta, n_rho)
@@ -146,7 +146,7 @@ def extract_ring(image_path: Path, cam: CameraSpec, cone: ConeMirrorSpec,
     peak = prof[np.arange(n_theta), k]
 
     # 抛物线亚像素：标准公式给出“索引偏移”，再乘 0.5 px/索引。
-    # 这里保留 *0.5 两次，是为了让读者看出“半像素栅格”这一步。
+    # 这里保留 *0.5 两次，便于看出“半像素栅格”这一步。
     good = (k > 0) & (k < len(rho_grid) - 1)
     for i in np.nonzero(good)[0]:
         y0, y1, y2 = prof[i, k[i] - 1], prof[i, k[i]], prof[i, k[i] + 1]
@@ -629,3 +629,12 @@ def _downsample_series(rows, hz):
             out[k] = [round(float(r[k]), 6) for r in picked]
     out["t_s"] = [round((int(r["stamp_ns"]) - t0) / 1e9, 4) for r in picked]
     return out
+
+
+def surface_points(theta, z, pipe):
+    r = radius_at(theta, z, pipe)
+    return np.column_stack([
+        r * np.cos(theta),
+        r * np.sin(theta),
+        np.full_like(theta, float(z)),
+    ]), r

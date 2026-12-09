@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -19,7 +20,10 @@ from dash import Dash, Input, Output, State, ctx, dcc, html, no_update
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-ROOT = Path(__file__).resolve().parents[2]
+if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+    ROOT = Path(sys._MEIPASS)
+else:
+    ROOT = Path(__file__).resolve().parents[2]
 DATASET = ROOT / "outputs_engineering" / "dataset"
 UI_PATH = ROOT / "outputs_engineering" / "inspection" / "ui_data.json"
 if not UI_PATH.exists():
@@ -290,7 +294,7 @@ def kpi_html(i):
     ]
 
 
-app = Dash(__name__, title="Ring Laser Inspection Replay", assets_folder=str(ROOT / "assets"))
+app = Dash(__name__, title="3D scaner", assets_folder=str(ROOT / "assets"))
 
 
 @app.server.after_request
@@ -302,18 +306,22 @@ def _no_cache(resp):
     resp.headers["Expires"] = "0"
     return resp
 app.layout = html.Div([
+    html.Link(rel="icon", href="/assets/icon.ico"),
     dcc.Store(id="boot", data=22),
     dcc.Store(id="frame", data=22),
     dcc.Store(id="playing", data=False),
     dcc.Interval(id="tick", interval=200, n_intervals=0, disabled=True),
     html.Header([
         html.Div([
-            html.Div("RING LASER PIPE INSPECTION", className="brand-title"),
-            html.Div("RING LASER · MONO CAMERA · DIGITAL REPLAY", className="brand-sub"),
+            html.Img(src="/assets/icon_64.png", className="brand-mark", alt="3D scaner"),
+            html.Div([
+                html.Div("3D scaner", className="brand-title"),
+                html.Div("RING LASER · MONO CAMERA · DIGITAL REPLAY", className="brand-sub"),
+            ]),
         ], className="brand"),
         html.Div([
             html.Span("● LIVE REPLAY", className="live"),
-            html.Span(f"{META['name']}", className="mono muted small"),
+            html.Span("3D scaner v1.0", className="mono muted small"),
         ], className="header-right"),
     ], className="topbar"),
     html.Div(kpi_html(22), id="kpi", className="kpi-strip"),

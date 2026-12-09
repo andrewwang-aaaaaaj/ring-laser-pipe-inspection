@@ -1,11 +1,16 @@
 numpy>=1.24
 Pillow>=9.0
 
+# Engineering replay console (the 3D scaner desktop app)
+dash>=4.0
+plotly>=6.0
+waitress>=3.0
+
+# Build-only dependency
+# pyinstaller>=6.0
+
 # Optional: only for OpenCV morphology / ellipse fitting.
 # opencv-python>=4.8
 
-# Engineering replay console (installed in .venv-open3d):
-# dash>=4.0
-# plotly>=6.0
-# waitress>=3.0
+# Optional: 3D inspection view
 # open3d>=0.20.0

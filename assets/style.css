@@ -38,6 +38,19 @@ body::-webkit-scrollbar-thumb { background: #fff; }
   padding: 14px 0 9px;
 }
 
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+
 .brand-title {
   font-size: 23px;
   font-weight: 700;

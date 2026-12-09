@@ -7,3 +7,8 @@ outputs_engineering/
 pip-*
 edge_*
 *.log
+dist/
+build/
+*.spec
+outputs_engineering/build_3d_scaner.log
+.idea/
