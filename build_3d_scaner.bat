@@ -14,6 +14,8 @@ echo [2/2] Building 3D scaner.exe...
   --icon "assets\icon.ico" ^
   --add-data "assets;assets" ^
   --add-data "outputs_engineering\inspection\ui_data.json;outputs_engineering\inspection" ^
+  --add-data "outputs_engineering\inspection\metrics.json;outputs_engineering\inspection" ^
+  --add-data "outputs_engineering\benchmark50;outputs_engineering\benchmark50" ^
   --add-data "outputs_engineering\dataset\camera\images;outputs_engineering\dataset\camera\images" ^
   --exclude-module open3d ^
   --exclude-module scipy ^

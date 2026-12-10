@@ -12,3 +12,8 @@ build/
 *.spec
 outputs_engineering/build_3d_scaner.log
 .idea/
+
+_pid.txt
+_srv_*.log
+_shots/
+
