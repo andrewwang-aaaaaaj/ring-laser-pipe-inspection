@@ -17,3 +17,6 @@ _pid.txt
 _srv_*.log
 _shots/
 
+_exe_out.log
+_exe_err.log
+tools/ui_styles/

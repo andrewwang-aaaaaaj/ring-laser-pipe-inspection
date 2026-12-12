@@ -60,22 +60,25 @@ ODOM = UI["odom_series"]
 GT = META["gt_defects"]
 DET = UI["detected_defects"]
 
-COL_BG = "#000000"
-COL_PANEL = "#000000"
-COL_LINE = "#FFFFFF"
-COL_GRID = "rgba(255,255,255,0.16)"
-COL_TEXT = "#FFFFFF"
-COL_MUTED = "#A7B0BC"
-COL_TEAL = "#2EE6C5"
+# instrument-panel palette (graphite chassis / amber accent)
+COL_BG = "#1A1C1F"
+COL_PANEL = "#1A1C1F"
+COL_LINE = "#3C4147"
+COL_GRID = "rgba(255,255,255,0.10)"
+COL_TEXT = "#E8E4DC"
+COL_MUTED = "#9A958C"
+COL_TEAL = "#F2A33C"
 COL_ORANGE = "#FFB454"
-COL_RED = "#FF5A4E"
-COL_BLUE = "#4DA3FF"
-KIND_COLORS = {"bump": COL_ORANGE, "dent": COL_BLUE, "step": COL_TEAL}
+COL_RED = "#E5484D"
+COL_BLUE = "#6FA8FF"
+COL_STEP = "#D8CFC0"
+KIND_COLORS = {"bump": COL_ORANGE, "dent": COL_BLUE, "step": COL_STEP}
 
 THR_MM = 0.34          # detection threshold used by inspection.detect_defects
 VMAX_MM = 1.6          # colour saturation of the d_r colour map
-DIVERGING = [[0.0, "#2E7BFF"], [0.30, "#16233F"], [0.50, "#1C1F24"],
-             [0.70, "#3A2410"], [1.0, "#FF8A3D"]]
+HEAT_VMAX = 0.7        # c-scan saturates earlier so single-frame defects read
+DIVERGING = [[0.0, "#7FB4FF"], [0.25, "#3E5A80"], [0.50, "#34383E"],
+             [0.75, "#7A5320"], [1.0, "#FFC061"]]
 BOOT_FRAME = 22
 
 # ---------------------------------------------------------------------------
@@ -130,17 +133,17 @@ def _rgb(delta, vmax=VMAX_MM):
     """Continuous d_r -> rgb() strings: blue dents, neutral zero, orange bumps."""
     t = np.clip(np.asarray(delta, dtype=float) / max(vmax, 1e-6), -1.0, 1.0)
     c = np.empty((len(t), 3), dtype=float)
-    c[:] = (0.68, 0.73, 0.80)
+    c[:] = (0.62, 0.60, 0.55)
     neg = t < 0
     f = -t[neg]
-    c[neg, 0] = 0.68 + (0.18 - 0.68) * f
-    c[neg, 1] = 0.73 + (0.48 - 0.73) * f
-    c[neg, 2] = 0.80 + (1.00 - 0.80) * f
+    c[neg, 0] = 0.62 + (0.22 - 0.62) * f
+    c[neg, 1] = 0.60 + (0.52 - 0.60) * f
+    c[neg, 2] = 0.55 + (1.00 - 0.55) * f
     pos = t > 0
     g = t[pos]
-    c[pos, 0] = 0.68 + (1.00 - 0.68) * g
-    c[pos, 1] = 0.73 + (0.54 - 0.73) * g
-    c[pos, 2] = 0.80 + (0.24 - 0.80) * g
+    c[pos, 0] = 0.62 + (1.00 - 0.62) * g
+    c[pos, 1] = 0.60 + (0.58 - 0.60) * g
+    c[pos, 2] = 0.55 + (0.26 - 0.55) * g
     rgb = np.clip(c * 255, 0, 255).astype(int)
     return ["rgb(%d,%d,%d)" % (r, g, b) for r, g, b in rgb]
 
@@ -435,14 +438,14 @@ def cloud_figure(i, show_gt=True, mode="cumulative"):
             fig.add_trace(go.Scatter3d(
                 x=[rr * math.cos(th)], y=[rr * math.sin(th)], z=[g["z_mm"]],
                 mode="markers", marker=dict(size=7, color="rgba(0,0,0,0)", symbol="circle-open",
-                                            line=dict(color="white", width=1.5)),
+                                            line=dict(color=COL_STEP, width=1.5)),
                 showlegend=False, hoverinfo="text",
                 hovertext=f"GT {g['kind']} {g['amplitude_mm']:+.2f} mm @ {g['z_mm']:.0f} mm"))
     fig.update_layout(
         margin=dict(l=0, r=0, t=0, b=0),
-        paper_bgcolor="#000000", plot_bgcolor="#000000",
+        paper_bgcolor=COL_BG, plot_bgcolor=COL_BG,
         scene=dict(
-            bgcolor="#000000",
+            bgcolor=COL_BG,
             xaxis=dict(title=dict(text="X / mm", font=dict(color=COL_MUTED, size=10)),
                        gridcolor=COL_GRID, zeroline=False, showbackground=False,
                        tickfont=dict(color=COL_MUTED, size=9)),
@@ -604,7 +607,7 @@ def heatmap_figure(i=BOOT_FRAME):
     """Static unwrapped C-scan: theta (y) against axial position (x)."""
     fig = go.Figure(go.Heatmap(
         x=Z_EST, y=THETA[0], z=DELTA.T, colorscale=DIVERGING, zmid=0.0,
-        zmin=-VMAX_MM, zmax=VMAX_MM, hoverongaps=False,
+        zmin=-HEAT_VMAX, zmax=HEAT_VMAX, hoverongaps=False,
         colorbar=dict(title=dict(text="Δr / mm", font=dict(size=9, color=COL_MUTED)),
                       tickfont=dict(size=8, color=COL_MUTED), thickness=10, len=0.92,
                       outlinecolor=COL_LINE, outlinewidth=1),
@@ -728,24 +731,24 @@ REPORT_CSS = """
 font-family:'Segoe UI','Microsoft YaHei',Arial,sans-serif}
 .wrap{max-width:1180px;margin:0 auto;padding:26px 28px 40px}
 h1{font-size:22px;letter-spacing:.6px;margin:0}
-.sub{color:#a7b0bc;font-size:10px;letter-spacing:1.4px;text-transform:uppercase;margin-top:6px}
+.sub{color:#9a958c;font-size:10px;letter-spacing:1.4px;text-transform:uppercase;margin-top:6px}
 .rule{border-top:1px solid #fff;margin:16px 0 0}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-bottom:1px solid #fff}
 .card{border-left:1px solid #fff;padding:10px 14px}
 .card:first-child{border-left:0;padding-left:0}
-.k{color:#a7b0bc;font-size:8px;letter-spacing:1.4px;text-transform:uppercase}
+.k{color:#9a958c;font-size:8px;letter-spacing:1.4px;text-transform:uppercase}
 .v{font-family:Consolas,'Courier New',monospace;font-size:18px;font-weight:700;margin-top:4px}
-.n{color:#a7b0bc;font-size:8px;margin-top:2px}
+.n{color:#9a958c;font-size:8px;margin-top:2px}
 section{margin-top:26px}
 h2{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;margin:0 0 8px;
 border-bottom:1px solid #fff;padding-bottom:6px}
 table{width:100%;border-collapse:collapse;font-size:10px}
-th{color:#a7b0bc;font-size:8px;letter-spacing:1.1px;text-transform:uppercase;
+th{color:#9a958c;font-size:8px;letter-spacing:1.1px;text-transform:uppercase;
 text-align:left;padding:4px 6px;border-bottom:1px solid #fff;white-space:nowrap}
-td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.18);
+td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.12);
 font-family:Consolas,'Courier New',monospace;white-space:nowrap}
-.sev{font-weight:700}.sev-3{color:#ff5a4e}.sev-2{color:#ffb454}.sev-1{color:#a7b0bc}
-footer{margin-top:30px;color:#a7b0bc;font-size:9px;line-height:1.6;
+.sev{font-weight:700}.sev-3{color:#e5484d}.sev-2{color:#ffb454}.sev-1{color:#9a958c}
+footer{margin-top:30px;color:#9a958c;font-size:9px;line-height:1.6;
 border-top:1px solid #fff;padding-top:10px}
 """
 
@@ -831,7 +834,7 @@ def build_report_html():
         '<section><h2>Ground-truth feature set</h2>%s</section>'
         '<section><h2>Detection ledger</h2>%s</section>'
         '<section><h2>Randomised benchmark · 50 pipes</h2>%s</section>'
-        '<footer>Generated by 3D scaner v1.3 · offline self-contained report · '
+        '<footer>Generated by 3D scaner v1.4 · offline self-contained report · '
         'plotly.js inlined, no network access required.<br>'
         'Ring-laser triangulation onto a 45° cone mirror · Fourier order-2 baseline · '
         'defect threshold %.2f mm · severity graded as |amplitude| / radius.</footer>'
@@ -1402,7 +1405,7 @@ def _help_overlay():
             html.Div("OPERATOR REFERENCE · KEYBOARD", className="help-title"),
             *[html.Div([html.Span(k, className="help-key"), html.Span(v)],
                        className="help-row") for k, v in rows],
-            html.Div("3D scaner · ring-laser replay console · v1.3",
+            html.Div("3D scaner · ring-laser replay console · v1.4",
                      className="help-foot"),
         ], className="help-card"),
     ], id="help-overlay", className="help-overlay", style={"display": "none"})
@@ -1452,7 +1455,7 @@ def serve_layout():
                 html.Button("?", id="help-btn", n_clicks=0, className="mini-btn help-btn",
                             title="keyboard reference (H)"),
                 html.Span("● LIVE REPLAY", className="live"),
-                html.Span("v1.3", className="mono muted small"),
+                html.Span("v1.4", className="mono muted small"),
             ], className="header-right"),
         ], className="topbar"),
 
