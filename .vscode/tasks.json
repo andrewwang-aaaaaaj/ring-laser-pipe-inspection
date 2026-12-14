@@ -4,7 +4,7 @@
     {
       "label": "1. Build dataset + inspection",
       "type": "shell",
-      "command": "C:\\Users\\wanga\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+      "command": "${env:USERPROFILE}\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
       "args": [
         "run_engineering.py"
       ],
@@ -26,30 +26,15 @@
       "problemMatcher": []
     },
     {
-      "label": "2. Start replay console",
-      "type": "shell",
-      "command": "${workspaceFolder}\\.venv-open3d\\Scripts\\python.exe",
-      "args": [
-        "-u",
-        "src\\engineering\\replay_app.py"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "PYTHONPATH": "${workspaceFolder}"
-        }
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
-      },
+      "label": "2. 打开 3D scaner 桌面版",
+      "type": "process",
+      "command": "${workspaceFolder}\\..\\3D scaner.exe",
       "problemMatcher": []
     },
     {
       "label": "3. Run 50-case benchmark",
       "type": "shell",
-      "command": "C:\\Users\\wanga\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+      "command": "${env:USERPROFILE}\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
       "args": [
         "-m",
         "src.engineering.benchmark",

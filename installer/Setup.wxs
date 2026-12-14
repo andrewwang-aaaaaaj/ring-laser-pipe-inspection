@@ -1,0 +1,59 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="3D scaner" Manufacturer="Ring Laser Pipe Inspection" Version="$(var.Version)"
+           Language="2052" Codepage="936" UpgradeCode="22008791-C4D2-4D8D-9420-9C98687C8939"
+           Scope="perUser" InstallerVersion="500" Compressed="yes">
+    <SummaryInformation Codepage="936" Description="3D scaner 管道内壁检测 · Windows x64" />
+    <MajorUpgrade DowngradeErrorMessage="已安装更高版本的 3D scaner。" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="Scanner.ico" SourceFile="assets\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Scanner.ico" />
+    <Property Id="NETFXRELEASE">
+      <RegistrySearch Id="NetFramework" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"
+                      Name="Release" Type="raw" Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR (VersionNT64 AND NETFXRELEASE &gt;= &quot;#461808&quot;)"
+            Message="需要 64 位 Windows 和 .NET Framework 4.7.2 或更高版本。" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="AppPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="3D scaner">
+          <Directory Id="RECEIVERTOOLS" Name="Acquisition" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenu" Name="3D scaner" />
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder" />
+    <Feature Id="Complete" Title="3D scaner" Level="1">
+      <Component Id="Scanner" Directory="INSTALLFOLDER" Guid="55D81CBC-37D5-4744-859A-DBD29CA3F750">
+        <File Id="MainExe" Name="3D scaner.exe" Source="$(var.AppExe)" />
+        <RegistryValue Root="HKCU" Key="Software\RingLaserInspection\3D scaner" Name="InstallPath" Value="[INSTALLFOLDER]" Type="string" KeyPath="yes" />
+        <RemoveFolder Id="RemoveProduct" Directory="INSTALLFOLDER" On="uninstall" />
+      </Component>
+      <Component Id="Examples" Directory="RECEIVERTOOLS" Guid="62539EDF-9DBF-4398-AA65-CE9CDA3112EC">
+        <File Id="Guide" Name="接入指南.txt" Source="build\installer\guide.txt" />
+        <File Id="Sender" Source="tools\send_scan.py" />
+        <File Id="ImuCSV" Source="docs\v2.2\imu.csv" />
+        <File Id="TimeCSV" Source="docs\v2.2\timestamps.csv" />
+        <RegistryValue Root="HKCU" Key="Software\RingLaserInspection\3D scaner" Name="Acquisition" Value="[RECEIVERTOOLS]" Type="string" KeyPath="yes" />
+        <RemoveFolder Id="RemoveTools" On="uninstall" />
+      </Component>
+      <Component Id="StartMenu" Directory="AppMenu" Guid="ADF29E23-59E6-4BCC-AB3A-3A8A9E038A82">
+        <Shortcut Id="StartScanner" Name="3D scaner" Target="[#MainExe]" WorkingDirectory="INSTALLFOLDER" Icon="Scanner.ico" />
+        <Shortcut Id="StartGuide" Name="3D scaner 接入指南" Target="[#Guide]" WorkingDirectory="RECEIVERTOOLS" />
+        <Shortcut Id="StartTools" Name="3D scaner 采集端文件" Target="[RECEIVERTOOLS]" WorkingDirectory="RECEIVERTOOLS" />
+        <RegistryValue Root="HKCU" Key="Software\RingLaserInspection\3D scaner" Name="Menu" Type="integer" Value="1" KeyPath="yes" />
+        <RemoveFolder Id="RemoveMenu" On="uninstall" />
+      </Component>
+      <Component Id="Desktop" Directory="DesktopFolder" Guid="E8D722DF-AD59-4B80-BABA-86D71B7BC7F2">
+        <Shortcut Id="DesktopScanner" Name="3D scaner" Target="[#MainExe]" WorkingDirectory="INSTALLFOLDER" Icon="Scanner.ico" />
+        <RegistryValue Root="HKCU" Key="Software\RingLaserInspection\3D scaner" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </Feature>
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="10" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="10" Condition="1" />
+    </UI>
+  </Package>
+</Wix>

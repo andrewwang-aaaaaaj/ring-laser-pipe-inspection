@@ -34,7 +34,7 @@ def main():
           f"delta_rmse={m['delta_rmse_mm']:.4f} mm, "
           f"{time.time() - t1:.1f}s")
     print("defects:", json.dumps(result["defects"], ensure_ascii=False, indent=2))
-    print("dashboard data:", INSPECTION / "ui_data.json")
+    print("inspection metadata:", INSPECTION / "ui_data.json")
 
 
 if __name__ == "__main__":

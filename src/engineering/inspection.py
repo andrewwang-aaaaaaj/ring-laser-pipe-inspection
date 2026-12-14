@@ -17,7 +17,7 @@
 坐标与单位约定
 --------------
 - 图像坐标：x 向右、y 向下，原点在左上角；相机内参使用 ``cx, cy``。
-- 角度 θ：从 +x 轴逆时针，0..2π；输出 JSON 时转成 0..360°。
+- 角度 θ：在图像上从 +x 轴顺时针，0..2π；输出 JSON 时转成 0..360°。
 - 轴向 z：沿管道轴，单位 mm；逐帧检测使用 ``z_est_mm``，NPZ 里另存 ``z_true_mm``。
 - 半径 R、Δr：单位 mm；像素半径 ρ 单位 px。
 - 当前数据是合成 pinhole 图像，畸变为 0；真实相机必须先做畸变校正。
@@ -36,13 +36,14 @@ import csv
 import json
 import math
 from pathlib import Path
+from typing import BinaryIO
 
 import numpy as np
 from PIL import Image
 
 from .camera_sim import radius_from_rho
 from .config import CameraSpec, ConeMirrorSpec, DatasetSpec
-from .pipe_scene import write_mesh_ply
+from .pipe_scene import radius_at
 
 
 # ---------------------------------------------------------------------------
@@ -83,7 +84,7 @@ def _circular_median(values, k=5):
     return np.median(win, axis=-1)
 
 
-def extract_ring(image_path: Path, cam: CameraSpec, cone: ConeMirrorSpec,
+def extract_ring(image_path: Path | BinaryIO, cam: CameraSpec, cone: ConeMirrorSpec,
                  n_theta: int = 720, rho_min: float = 130.0, rho_max: float = 330.0):
     """从单帧图像提取 720 个角度的环线半径。
 
@@ -129,7 +130,8 @@ def extract_ring(image_path: Path, cam: CameraSpec, cone: ConeMirrorSpec,
     当前没有调用 ``cv2.undistort``；合成图畸变为 0 没问题，
     真实相机必须先去畸变，否则边缘角度会有系统误差。
     """
-    rgb = np.asarray(Image.open(image_path).convert("RGB"), dtype=np.float32)
+    with Image.open(image_path) as image:
+        rgb = np.asarray(image.convert("RGB"), dtype=np.float32)
     # 红色激光的“红偏置”响应：纯 R 通道会把棕色管壁也当成激光
     score = 0.68 * rgb[..., 0] + 0.22 * rgb[..., 1] + 0.10 * rgb[..., 2]
     theta = np.linspace(0.0, 2.0 * np.pi, n_theta, endpoint=False)
@@ -140,19 +142,17 @@ def extract_ring(image_path: Path, cam: CameraSpec, cone: ConeMirrorSpec,
     xs = cam.cx + cos_t[:, None] * rho_grid[None, :]
     ys = cam.cy + sin_t[:, None] * rho_grid[None, :]
     prof = _bilinear(score, xs, ys)
-    prof = np.apply_along_axis(lambda v: np.convolve(v, np.ones(3) / 3.0, mode="same"), 1, prof)
+    # 仅沿径向平滑，边界使用零填充。一次处理全部角度。
+    pad = np.pad(prof, ((0, 0), (1, 1)))
+    prof = (pad[:, :-2] + pad[:, 1:-1] + pad[:, 2:]) / 3.0
     k = np.argmax(prof, axis=1)
-    rho = rho_grid[k].astype(float)
+    rho = rho_grid[k].copy()
     peak = prof[np.arange(n_theta), k]
-
-    # 抛物线亚像素：标准公式给出“索引偏移”，再乘 0.5 px/索引。
-    # 这里保留 *0.5 两次，便于看出“半像素栅格”这一步。
-    good = (k > 0) & (k < len(rho_grid) - 1)
-    for i in np.nonzero(good)[0]:
-        y0, y1, y2 = prof[i, k[i] - 1], prof[i, k[i]], prof[i, k[i] + 1]
-        den = (y0 - 2 * y1 + y2)
-        if abs(den) > 1e-6:
-            rho[i] += 0.5 * (y0 - y2) / den * 0.5
+    rows = np.flatnonzero((k > 0) & (k < len(rho_grid) - 1))
+    left, right = prof[rows, k[rows] - 1], prof[rows, k[rows] + 1]
+    den = left - 2 * peak[rows] + right
+    offset = np.divide(left - right, den, out=np.zeros_like(den), where=np.abs(den) > 1e-6)
+    rho[rows] += 0.5 * (rho_grid[1] - rho_grid[0]) * offset
 
     # 剔除弱峰/断线：绝对下限 12 灰度，兼取 20% 分位峰的 55%。
     # 这样既有“最低信噪比”，又随整帧亮度自适应。
@@ -173,53 +173,59 @@ def extract_ring(image_path: Path, cam: CameraSpec, cone: ConeMirrorSpec,
 # ---------------------------------------------------------------------------
 # Baseline and defect logic
 # ---------------------------------------------------------------------------
-def _fourier_baseline(theta, r, order=2, sigma=3.0, iters=4):
-    """用低阶 Fourier 拟合“没有缺陷时的理想截面”。
-
-    模型：
-        r_fit(θ) = a0 + Σ_{k=1..order} [a_k cos(kθ) + b_k sin(kθ)]
-
-    - 1 阶项：相机/锥镜/管子的偏心、倾斜（相当于圆仍圆，但中心偏了）。
-    - 2 阶项：椭圆度（DN 管常见的加工/受力变形）。
-    - 更高阶：三瓣、局部凹陷等；默认不放到基准里，否则会把缺陷吸收掉。
-
-    稳健性：
-    每轮用残差的 3σ 截断，最多 4 轮。缺陷点会在第二轮被剔除，
-    不会把“基准”拉向缺陷本身。
-
-    返回：
-        r_fit(θ), coef, 最终参与拟合的 mask
-    """
-    mask = np.isfinite(r)
-    coef = None
-    for _ in range(iters):
-        th = theta[mask]
-        rr = r[mask]
-        cols = [np.ones_like(th)]
-        for k in range(1, order + 1):
-            cols += [np.cos(k * th), np.sin(k * th)]
-        A = np.column_stack(cols)
-        coef, *_ = np.linalg.lstsq(A, rr, rcond=None)
-        fit = _fourier_eval(theta, coef, order)
-        resid = r - fit
-        s = np.std(resid[np.isfinite(resid)])
-        if s < 1e-6:
-            break
-        new_mask = np.isfinite(resid) & (np.abs(resid) < sigma * s)
-        if new_mask.sum() < max(12, 0.5 * np.isfinite(resid).sum()):
-            break
-        if np.array_equal(new_mask, mask):
-            break
-        mask = new_mask
-    return _fourier_eval(theta, coef, order), coef, mask
-
-
-def _fourier_eval(theta, coef, order):
-    """按 ``_fourier_baseline`` 的模型计算拟合值。"""
+def _fourier_baseline(theta, r, order=2, sigma=3.5, iters=6):
+    """稳健拟合偏心和椭圆度。用有效内点的 MAD 估算尺度，减少缺陷对基准的牵引。"""
+    finite = np.isfinite(r) & np.isfinite(theta)
     cols = [np.ones_like(theta)]
     for k in range(1, order + 1):
-        cols += [np.cos(k * theta), np.sin(k * theta)]
-    return np.column_stack(cols) @ coef
+        cols.extend((np.cos(k * theta), np.sin(k * theta)))
+    design = np.column_stack(cols)
+    mask = finite.copy()
+    if mask.sum() < design.shape[1]:
+        raise ValueError("insufficient samples for Fourier baseline")
+    for iteration in range(max(1, iters)):
+        coef = np.linalg.lstsq(design[mask], r[mask], rcond=None)[0]
+        fit = design @ coef
+        residual = r - fit
+        center = np.median(residual[mask])
+        scale = 1.4826 * np.median(np.abs(residual[mask] - center))
+        candidate = finite & (np.abs(residual - center) <= max(1e-6, sigma * scale))
+        if (iteration + 1 >= iters or np.array_equal(mask, candidate)
+                or candidate.sum() < max(2 * order + 1, finite.sum() / 2)):
+            break
+        mask = candidate
+    return fit, coef, mask
+
+
+def _angular_runs(d, threshold):
+    """在圆周上分开正负连续段，包括穿过数组首尾的特征。"""
+    for sign in (1, -1):
+        active = d * sign > threshold
+        if not active.any():
+            continue
+        if active.all():
+            yield np.arange(len(d))
+            continue
+        # 从一个非活动点展开，首尾之间不再有未合并的段。
+        pivot = int(np.argmin(active))
+        edges = np.diff(np.roll(active, -pivot).astype(np.int8), append=0)
+        starts, stops = np.flatnonzero(edges == 1) + 1, np.flatnonzero(edges == -1) + 1
+        for start, stop in zip(starts, stops):
+            yield (np.arange(start, stop) + pivot) % len(d)
+
+
+def _plateau_ratio(d, peak_idx):
+    """以半高宽为参照测量平顶宽度，减少绝对阈值对低幅凸起的偏置。"""
+    peak = d[peak_idx]
+    def width(fraction):
+        size = 1
+        for direction in (-1, 1):
+            for step in range(1, len(d) // 2 + 1):
+                if d[(peak_idx + direction * step) % len(d)] < fraction * peak:
+                    break
+                size += 1
+        return min(size, len(d))
+    return width(0.8) / width(0.5)
 
 
 def detect_defects(theta, delta, z_mm, threshold_mm=0.34):
@@ -243,11 +249,8 @@ def detect_defects(theta, delta, z_mm, threshold_mm=0.34):
     2. median/MAD 稳健噪声：``noise = 1.4826 * MAD``。
     3. 阈值 ``max(0.34, 4*noise)``：噪声大时自动抬高，避免误报。
     4. 二值 mask 按圆周连续段切分，并合并跨 0°/360° 的段。
-    5. 每段取 |Δr| 最大点为幅值；用 |Δr|^1.4 加权求角度中心。
-    6. ``crest = |amp| / mean(|vals|)``：
-       - 高斯状凸起，能量集中，crest 大 -> bump；
-       - 平台状台阶，能量平均，crest 小 -> step；
-       - 负值 -> dent。
+    5. 峰值给出幅值，按 |Δr|^1.4 加权求环向中心。
+    6. 负段判凹陷。正段的 80% 峰宽与半高宽之比达 0.75 时判台阶，否则判凸起。
     7. 置信度是启发式 ``0.55 + 0.06*snr``，上限 0.99，不是校准概率。
     """
     d = _circular_median(delta, 5)
@@ -255,33 +258,10 @@ def detect_defects(theta, delta, z_mm, threshold_mm=0.34):
     med = np.median(d)
     mad = np.median(np.abs(d - med)) + 1e-6
     noise = 1.4826 * mad
-    # 4σ 经验阈值：合成图噪声约 0.01 mm，0.34 mm 绝对下限保证小缺陷不漏。
+    # 绝对阈值以下的弱特征不参与检测。
     thr = max(threshold_mm, 4.0 * noise)
-    mask = np.abs(d) > thr
-    if not mask.any():
-        return []
-    # 把圆周二值 mask 切成连续段；0° 和 360° 是同一处，需要合并。
-    idx = np.nonzero(mask)[0]
-    runs = []
-    start = idx[0]
-    prev = idx[0]
-    for i in idx[1:]:
-        if i == prev + 1:
-            prev = i
-        else:
-            runs.append((start, prev))
-            start, prev = i, prev
-    runs.append((start, prev))
-    if len(runs) >= 2 and runs[0][0] == 0 and runs[-1][1] == len(theta) - 1:
-        a, b = runs[-1]
-        c, e = runs[0]
-        runs = [(a, e + len(theta))] + runs[1:-1]
-
     out = []
-    for a, b in runs:
-        ids = np.arange(a, b + 1) % len(theta)
-        if ids.size == 0:
-            continue
+    for ids in _angular_runs(d, thr):
         vals = d[ids]
         peak_i = int(np.argmax(np.abs(vals)))
         amp = float(vals[peak_i])
@@ -294,19 +274,17 @@ def detect_defects(theta, delta, z_mm, threshold_mm=0.34):
         w = np.abs(vals) ** 1.4
         ang = theta[ids]
         # Work near the run centre to avoid 0/2pi wrap.
-        ref = theta[(a + (b - a) // 2) % len(theta)]
+        ref = theta[ids[len(ids) // 2]]
         ang = ref + np.arctan2(np.sin(ang - ref), np.cos(ang - ref))
         center = float(np.sum(ang * w) / np.sum(w))
         width = float(np.rad2deg(ang[-1] - ang[0]))
         snr = abs(amp) / max(noise, 1e-6)
         kind = "bump" if amp > 0 else "dent"
-        # 台阶是“正向平台”，不是高斯凸起。只看宽度会把宽 bump 误判成 step，
-        # 所以用 crest（能量集中度）区分：平台 crest 小，高斯 crest 大。
-        if kind == "bump" and crest <= 1.25:
+        if amp > 0 and _plateau_ratio(d, ids[peak_i]) >= 0.75:
             kind = "step"
         out.append({
             "kind": kind,
-            "theta_deg": round(math.degrees(center) % 360.0, 2),
+            "theta_deg": round(math.degrees(center) % 360.0, 2) % 360.0,
             "z_mm": round(float(z_mm), 2),
             "amplitude_mm": round(amp, 3),
             "width_deg": round(width, 2),
@@ -497,7 +475,7 @@ def run_inspection(dataset_dir: str | Path, out_dir: str | Path | None = None):
     deltas = np.concatenate(all_delta)
     # 全局点云：121 帧 × 720 点 = 87,120 点；顺序是帧优先、角度次之。
     _write_ply(out_dir / "pointcloud" / "global.ply", points, _color(deltas, 1.5))
-    # 同时保存数组版本，Open3D 网格/Dash 回放/二次分析都从这里读，避免反复解析 PLY。
+    # 同时保存数组版本，Open3D 网格/原生回放/二次分析都从这里读，避免反复解析 PLY。
     np.savez_compressed(
         out_dir / "reconstruction.npz",
         theta=theta, z_mm=np.array([f["z_true_mm"] for f in frames], dtype=np.float32),
@@ -559,9 +537,7 @@ def run_inspection(dataset_dir: str | Path, out_dir: str | Path | None = None):
     with open(out_dir / "metrics.json", "w", encoding="utf-8") as f:
         json.dump(metrics, f, ensure_ascii=False, indent=2)
 
-    # UI 数据：720 点直接进浏览器会让 Dash 回调过大；
-    # 这里隔点取 360 个角度，视觉上仍能看清圆，传输量减半。
-    # 注意：global.ply 仍是 720 点/帧，UI 的 120 点/帧是 replay_app 再降采样。
+    # 兼容旧版 JSON 摘要。桌面数据包直接读取 reconstruction.npz 中的全分辨率剖面。
     step = 2
     th_ds = theta[::step]
     imu_series = _downsample_series(imu_rows, 25)
@@ -577,9 +553,11 @@ def run_inspection(dataset_dir: str | Path, out_dir: str | Path | None = None):
         ui_frames.append({
             "i": i, "t_s": f["t_s"], "stamp_ns": f["stamp_ns"], "image": f["image"],
             "z_true_mm": f["z_true_mm"], "z_est_mm": f["z_est_mm"],
+            "peak_mm": round(float(np.max(np.abs(delta_map[i]))), 5),
+            "radius_mm": np.round(r.astype(float), 5).tolist(),
             "theta_deg": np.round(np.rad2deg(th_ds), 2).tolist(),
-            "delta_mm": np.round(d, 3).tolist(),
-            "rho_px": np.round(rho_map[i][::step], 2).tolist(),
+            "delta_mm": np.round(d.astype(float), 5).tolist(),
+            "rho_px": np.round(rho_map[i][::step].astype(float), 4).tolist(),
             "points": np.round(pts, 2).tolist(),
             "detections": f["detections"],
             "imu": {k: (float(imu_rows[imu_i][k]) if k != "stamp_ns" else int(imu_rows[imu_i][k]))
@@ -618,7 +596,11 @@ def _downsample_series(rows, hz):
     if not rows:
         return {}
     t0 = int(rows[0]["stamp_ns"])
-    step = max(1, int(round(200.0 / hz)))
+    if len(rows) < 2:
+        step = 1
+    else:
+        dt_ns = np.median(np.diff([int(row["stamp_ns"]) for row in rows]))
+        step = max(1, round(1e9 / (hz * dt_ns)))
     picked = rows[::step]
     keys = list(rows[0].keys())
     out = {}

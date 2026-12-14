@@ -75,8 +75,8 @@ def _cone_yaml(spec: DatasetSpec):
         f"reflectivity: {c.reflectivity}",
         f"rho_per_mm: {a:.6f}",
         f"rho_offset_px: {b:.6f}",
-        "mapping: rho_px = rho_per_mm * (R_mm - cone_radius_mm) + rho_offset_px",
-        "inverse: R_mm = cone_radius_mm + (rho_px - rho_offset_px) / rho_per_mm",
+        "mapping: rho_px = rho_per_mm * R_mm + rho_offset_px",
+        "inverse: R_mm = (rho_px - rho_offset_px) / rho_per_mm",
         "note: first-order model for dataset generation; replace with ray-traced LUT after real calibration",
     ]
 

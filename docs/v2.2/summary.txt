@@ -1,0 +1,3 @@
+Frames 121, dropped 0, IMU 121, candidates 10, duration 0.92 s
+
+Passed: rscan, step, watcher, speed, TCP + IMU, single frame, blank rejection, oversize rejection

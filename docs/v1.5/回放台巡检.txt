@@ -1,0 +1,269 @@
+Offline HTML plots: 4
+base http://127.0.0.1:50332/  viewport 1680x1050
+
+== 01-boot  (30 ms)  note: fresh load
+   state {"url":"http://127.0.0.1:50332/","activeTab":"1检测回放","timeLabel":"4.4 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["replay"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 环光图像与径向偏差                          x=20.7 y=200.6 w=920 h=308.3
+     panel 管壁三维点云                             x=20.7 y=518.8 w=920 h=366.8
+     panel 同步传感器                              x=950.7 y=200.6 w=686.6 h=218
+     panel 缺陷判定                               x=950.7 y=428.6 w=686.6 h=176
+     panel 惯导与轮速                              x=950.7 y=614.6 w=686.6 h=271
+     plot  环光图像与径向偏差                          w=890 h=251.3 svg=true traces=6 heat=0
+     plot  管壁三维点云                             w=890 h=274.8 svg=true traces=3 heat=0
+     plot  惯导与轮速                              w=656.6 h=213 svg=true traces=6 heat=0
+
+== 02-tab-replay  (1464 ms)  note: ok
+   state {"url":"http://127.0.0.1:50332/","activeTab":"1检测回放","timeLabel":"4.4 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["replay"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 环光图像与径向偏差                          x=20.7 y=200.6 w=920 h=308.3
+     panel 管壁三维点云                             x=20.7 y=518.8 w=920 h=366.8
+     panel 同步传感器                              x=950.7 y=200.6 w=686.6 h=218
+     panel 缺陷判定                               x=950.7 y=428.6 w=686.6 h=176
+     panel 惯导与轮速                              x=950.7 y=614.6 w=686.6 h=271
+     plot  环光图像与径向偏差                          w=890 h=251.3 svg=true traces=6 heat=0
+     plot  管壁三维点云                             w=890 h=274.8 svg=true traces=3 heat=0
+     plot  惯导与轮速                              w=656.6 h=213 svg=true traces=6 heat=0
+
+== 02-tab-profile  (1472 ms)  note: ok
+   state {"url":"http://127.0.0.1:50332/","activeTab":"2剖面与 C 扫描","timeLabel":"4.4 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["profile"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 管壁截面                               x=20.7 y=534.3 w=892.5 h=295.1
+     panel 局部轮廓                               x=923.3 y=534.3 w=714 h=295.1
+     panel 轴向偏差趋势                             x=20.7 y=839.4 w=922.9 h=295.1
+     panel 真值幅值排序                             x=953.6 y=839.4 w=683.7 h=295.1
+     panel 管壁展开图 · C-SCAN                     x=20.7 y=200.6 w=1616.6 h=323.7
+     plot  管壁截面                               w=861.5 h=238.1 svg=true traces=6 heat=0
+     plot  局部轮廓                               w=682 h=237.1 svg=true traces=2 heat=0
+     plot  轴向偏差趋势                             w=891.9 h=238.1 svg=true traces=3 heat=0
+     plot  真值幅值排序                             w=651.7 h=217.1 svg=true traces=1 heat=0
+     plot  管壁展开图 · C-SCAN                     w=1586.6 h=265.7 svg=true traces=3 heat=1
+
+== 02-tab-ledger  (1461 ms)  note: ok
+   state {"url":"http://127.0.0.1:50332/","activeTab":"3缺陷台账","timeLabel":"4.4 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["ledger"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 检测与真值对照                            x=20.7 y=287.6 w=1616.6 h=560
+
+== 02-tab-bench  (1476 ms)  note: ok
+   state {"url":"http://127.0.0.1:50332/","activeTab":"4工况评测","timeLabel":"4.4 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["bench"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 50/50 · 100%50/50 · 100%50/50 · 100%凸起凹陷台阶020406080100联合匹配率  x=20.7 y=324.6 w=803.3 h=272
+     panel 00.010.020.030.040102030401500000≤0.5°0.5–2°2–5°5–10°>10°050 x=834 y=324.6 w=803.3 h=272
+     panel −2−1.5−1−0.500.511.52−2−1012凸起凹陷台阶y = xtrue amplitude / mmme x=20.7 y=606.6 w=803.3 h=272
+     panel 404550556000.010.020.030.04凸起凹陷台阶pipe radius / mm|amplitude  x=834 y=606.6 w=803.3 h=272
+     panel 代表帧                                x=20.7 y=888.6 w=1616.6 h=272.1
+     panel 试验明细                               x=20.7 y=1170.7 w=1616.6 h=430
+     plot  50/50 · 100%50/50 · 100%50/50 · 100%凸起凹陷台阶020406080100联合匹配率  w=772.3 h=247 svg=true traces=1 heat=0
+     plot  00.010.020.030.040102030401500000≤0.5°0.5–2°2–5°5–10°>10°050 w=771.3 h=247 svg=true traces=2 heat=0
+     plot  −2−1.5−1−0.500.511.52−2−1012凸起凹陷台阶y = xtrue amplitude / mmme w=772.3 h=247 svg=true traces=4 heat=0
+     plot  404550556000.010.020.030.04凸起凹陷台阶pipe radius / mm|amplitude  w=771.3 h=247 svg=true traces=3 heat=0
+
+== 02-tab-algo  (1476 ms)  note: ok
+   state {"url":"http://127.0.0.1:50332/","activeTab":"5算法与标定","timeLabel":"4.4 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["algo"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 处理流程                               x=20.7 y=200.6 w=803.3 h=402.5
+     panel 标定参数                               x=834 y=200.6 w=803.3 h=402.5
+     panel 传感器与管道                             x=20.7 y=613.1 w=803.3 h=325
+     panel 适用范围                               x=834 y=613.1 w=803.3 h=325
+
+== 02a-defect-navigation  (3537 ms)  note: 2.2 s / 24.0 s -> 23.2 s / 24.0 s
+   state {"url":"http://127.0.0.1:50332/","activeTab":"1检测回放","timeLabel":"23.2 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["replay"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 环光图像与径向偏差                          x=20.7 y=200.6 w=920 h=308.3
+     panel 管壁三维点云                             x=20.7 y=518.8 w=920 h=366.8
+     panel 同步传感器                              x=950.7 y=200.6 w=686.6 h=218
+     panel 缺陷判定                               x=950.7 y=428.6 w=686.6 h=176
+     panel 惯导与轮速                              x=950.7 y=614.6 w=686.6 h=271
+     plot  环光图像与径向偏差                          w=890 h=251.3 svg=true traces=6 heat=0
+     plot  管壁三维点云                             w=890 h=274.8 svg=true traces=3 heat=0
+     plot  惯导与轮速                              w=656.6 h=213 svg=true traces=6 heat=0
+
+== 02b-ledger-filter  (702 ms)  note: 4/4/2/0/10
+   state {"url":"http://127.0.0.1:50332/","activeTab":"3缺陷台账","timeLabel":"23.2 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["ledger"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 检测与真值对照                            x=20.7 y=287.6 w=1616.6 h=560
+
+== 02c-scan-seek  (2444 ms)  note: 23.2 s / 24.0 s -> 11.0 s / 24.0 s
+   state {"url":"http://127.0.0.1:50332/","activeTab":"2剖面与 C 扫描","timeLabel":"11.0 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["profile"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 管壁截面                               x=20.7 y=534.3 w=892.5 h=295.1
+     panel 局部轮廓                               x=923.3 y=534.3 w=714 h=295.1
+     panel 轴向偏差趋势                             x=20.7 y=839.4 w=922.9 h=295.1
+     panel 真值幅值排序                             x=953.6 y=839.4 w=683.7 h=295.1
+     panel 管壁展开图 · C-SCAN                     x=20.7 y=200.6 w=1616.6 h=323.7
+     plot  管壁截面                               w=861.5 h=238.1 svg=true traces=6 heat=0
+     plot  局部轮廓                               w=682 h=237.1 svg=true traces=2 heat=0
+     plot  轴向偏差趋势                             w=891.9 h=238.1 svg=true traces=3 heat=0
+     plot  真值幅值排序                             w=651.7 h=217.1 svg=true traces=1 heat=0
+     plot  管壁展开图 · C-SCAN                     w=1586.6 h=265.7 svg=true traces=3 heat=1
+
+== 03-keys-tabs  (5022 ms)  note: keys 1-5 -> 1检测回放 | 2剖面与 C 扫描 | 3缺陷台账 | 4工况评测 | 5算法与标定
+   state {"url":"http://127.0.0.1:50332/","activeTab":"5算法与标定","timeLabel":"11.0 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["algo"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 处理流程                               x=20.7 y=200.6 w=803.3 h=402.5
+     panel 标定参数                               x=834 y=200.6 w=803.3 h=402.5
+     panel 传感器与管道                             x=20.7 y=613.1 w=803.3 h=325
+     panel 适用范围                               x=834 y=613.1 w=803.3 h=325
+
+== 04-keys-playback  (3955 ms)  note: time 11.0 s / 24.0 s -> 11.2 s / 24.0 s -> 24.0 s / 24.0 s -> 0.0 s / 24.0 s
+   state {"url":"http://127.0.0.1:50332/","activeTab":"1检测回放","timeLabel":"0.0 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["replay"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 环光图像与径向偏差                          x=20.7 y=200.6 w=920 h=308.3
+     panel 管壁三维点云                             x=20.7 y=518.8 w=920 h=366.8
+     panel 同步传感器                              x=950.7 y=200.6 w=686.6 h=218
+     panel 缺陷判定                               x=950.7 y=428.6 w=686.6 h=176
+     panel 惯导与轮速                              x=950.7 y=614.6 w=686.6 h=271
+     plot  环光图像与径向偏差                          w=890 h=251.3 svg=true traces=3 heat=0
+     plot  管壁三维点云                             w=890 h=274.8 svg=true traces=1 heat=0
+     plot  惯导与轮速                              w=656.6 h=213 svg=true traces=6 heat=0
+
+== 05-keys-toggles  (6135 ms)  note: gt 真值叠加 · 关 / 真值叠加 · 开 · cloud cm-win -> cm-cur · copy 已复制 ✓
+   state {"url":"http://127.0.0.1:50332/","activeTab":"1检测回放","timeLabel":"0.0 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"已复制 ✓","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cur"],"help":"none","visiblePanes":["replay"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 环光图像与径向偏差                          x=20.7 y=200.6 w=920 h=308.3
+     panel 管壁三维点云                             x=20.7 y=518.8 w=920 h=366.8
+     panel 同步传感器                              x=950.7 y=200.6 w=686.6 h=218
+     panel 缺陷判定                               x=950.7 y=428.6 w=686.6 h=176
+     panel 惯导与轮速                              x=950.7 y=614.6 w=686.6 h=271
+     plot  环光图像与径向偏差                          w=890 h=251.3 svg=true traces=3 heat=0
+     plot  管壁三维点云                             w=890 h=274.8 svg=true traces=1 heat=0
+     plot  惯导与轮速                              w=656.6 h=213 svg=true traces=6 heat=0
+
+== 06-help  (975 ms)  note: help display flex
+   state {"url":"http://127.0.0.1:50332/","activeTab":"1检测回放","timeLabel":"0.0 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cur"],"help":"flex","visiblePanes":["replay"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 环光图像与径向偏差                          x=20.7 y=200.6 w=920 h=308.3
+     panel 管壁三维点云                             x=20.7 y=518.8 w=920 h=366.8
+     panel 同步传感器                              x=950.7 y=200.6 w=686.6 h=218
+     panel 缺陷判定                               x=950.7 y=428.6 w=686.6 h=176
+     panel 惯导与轮速                              x=950.7 y=614.6 w=686.6 h=271
+     plot  环光图像与径向偏差                          w=890 h=251.3 svg=true traces=3 heat=0
+     plot  管壁三维点云                             w=890 h=274.8 svg=true traces=1 heat=0
+     plot  惯导与轮速                              w=656.6 h=213 svg=true traces=6 heat=0
+
+== 07-help-closed  (966 ms)  note: help display none
+   state {"url":"http://127.0.0.1:50332/","activeTab":"1检测回放","timeLabel":"0.0 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cur"],"help":"none","visiblePanes":["replay"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 环光图像与径向偏差                          x=20.7 y=200.6 w=920 h=308.3
+     panel 管壁三维点云                             x=20.7 y=518.8 w=920 h=366.8
+     panel 同步传感器                              x=950.7 y=200.6 w=686.6 h=218
+     panel 缺陷判定                               x=950.7 y=428.6 w=686.6 h=176
+     panel 惯导与轮速                              x=950.7 y=614.6 w=686.6 h=271
+     plot  环光图像与径向偏差                          w=890 h=251.3 svg=true traces=3 heat=0
+     plot  管壁三维点云                             w=890 h=274.8 svg=true traces=1 heat=0
+     plot  惯导与轮速                              w=656.6 h=213 svg=true traces=6 heat=0
+
+== 08-export-profile  (2533 ms)  note: ok dl-data: none
+   state {"url":"http://127.0.0.1:50332/","activeTab":"2剖面与 C 扫描","timeLabel":"0.0 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cur"],"help":"none","visiblePanes":["profile"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   downloads [{"download":"profile_frame_000.csv","size":25360,"mtime":1797236942629.157,"textLen":25360,"head":"frame,t_s,z_est_mm,theta_deg,rho_px,r_measured_mm,baseline_mm,delta_mm,r_truth_mm,delta_truth_mm 0,0.0000,120.000,0.00,2","ext":"csv"}]
+   issue kinds {}
+     panel 管壁截面                               x=20.7 y=534.3 w=892.5 h=295.1
+     panel 局部轮廓                               x=923.3 y=534.3 w=714 h=295.1
+     panel 轴向偏差趋势                             x=20.7 y=839.4 w=922.9 h=295.1
+     panel 真值幅值排序                             x=953.6 y=839.4 w=683.7 h=295.1
+     panel 管壁展开图 · C-SCAN                     x=20.7 y=200.6 w=1616.6 h=323.7
+     plot  管壁截面                               w=861.5 h=238.1 svg=true traces=5 heat=0
+     plot  局部轮廓                               w=682 h=237.1 svg=true traces=2 heat=0
+     plot  轴向偏差趋势                             w=891.9 h=238.1 svg=true traces=3 heat=0
+     plot  真值幅值排序                             w=651.7 h=217.1 svg=true traces=1 heat=0
+     plot  管壁展开图 · C-SCAN                     w=1586.6 h=265.7 svg=true traces=3 heat=1
+
+== 09-export-report  (2594 ms)  note: ok dl-data: none
+   state {"url":"http://127.0.0.1:50332/","activeTab":"2剖面与 C 扫描","timeLabel":"0.0 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cur"],"help":"none","visiblePanes":["profile"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   downloads [{"download":"3D_scaner_report.html","size":5494729,"mtime":1797236944374.6018,"textLen":5494422,"head":"<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-","ext":"html"}]
+   issue kinds {}
+     panel 管壁截面                               x=20.7 y=534.3 w=892.5 h=295.1
+     panel 局部轮廓                               x=923.3 y=534.3 w=714 h=295.1
+     panel 轴向偏差趋势                             x=20.7 y=839.4 w=922.9 h=295.1
+     panel 真值幅值排序                             x=953.6 y=839.4 w=683.7 h=295.1
+     panel 管壁展开图 · C-SCAN                     x=20.7 y=200.6 w=1616.6 h=323.7
+     plot  管壁截面                               w=861.5 h=238.1 svg=true traces=5 heat=0
+     plot  局部轮廓                               w=682 h=237.1 svg=true traces=2 heat=0
+     plot  轴向偏差趋势                             w=891.9 h=238.1 svg=true traces=3 heat=0
+     plot  真值幅值排序                             w=651.7 h=217.1 svg=true traces=1 heat=0
+     plot  管壁展开图 · C-SCAN                     w=1586.6 h=265.7 svg=true traces=3 heat=1
+
+== 10-ledger-view  (2783 ms)  note: ok -> tab 1检测回放 time 2.2 s / 24.0 s
+   state {"url":"http://127.0.0.1:50332/","activeTab":"1检测回放","timeLabel":"2.2 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cur"],"help":"none","visiblePanes":["replay"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 环光图像与径向偏差                          x=20.7 y=200.6 w=920 h=308.3
+     panel 管壁三维点云                             x=20.7 y=518.8 w=920 h=366.8
+     panel 同步传感器                              x=950.7 y=200.6 w=686.6 h=218
+     panel 缺陷判定                               x=950.7 y=428.6 w=686.6 h=176
+     panel 惯导与轮速                              x=950.7 y=614.6 w=686.6 h=271
+     plot  环光图像与径向偏差                          w=890 h=251.3 svg=true traces=6 heat=0
+     plot  管壁三维点云                             w=890 h=274.8 svg=true traces=3 heat=0
+     plot  惯导与轮速                              w=656.6 h=213 svg=true traces=6 heat=0
+
+== 11-deeplink  (3831 ms)  note: ready {"root":true,"plots":36,"loading":0,"panes":5} tab 4工况评测 time 20.0 s / 24.0 s gt 真值叠加 · 关 cloud cm-win
+   state {"url":"http://127.0.0.1:50332/?tab=bench&frame=100&gt=0&cloud=window","activeTab":"4工况评测","timeLabel":"20.0 s / 24.0 s","gtBtn":"真值叠加 · 关","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-win"],"help":"none","visiblePanes":["bench"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 50/50 · 100%50/50 · 100%50/50 · 100%凸起凹陷台阶020406080100联合匹配率  x=20.7 y=324.6 w=803.3 h=272
+     panel 00.010.020.030.040102030401500000≤0.5°0.5–2°2–5°5–10°>10°050 x=834 y=324.6 w=803.3 h=272
+     panel −2−1.5−1−0.500.511.52−2−1012凸起凹陷台阶y = xtrue amplitude / mmme x=20.7 y=606.6 w=803.3 h=272
+     panel 404550556000.010.020.030.04凸起凹陷台阶pipe radius / mm|amplitude  x=834 y=606.6 w=803.3 h=272
+     panel 代表帧                                x=20.7 y=888.6 w=1616.6 h=272.1
+     panel 试验明细                               x=20.7 y=1170.7 w=1616.6 h=430
+     plot  50/50 · 100%50/50 · 100%50/50 · 100%凸起凹陷台阶020406080100联合匹配率  w=772.3 h=247 svg=true traces=1 heat=0
+     plot  00.010.020.030.040102030401500000≤0.5°0.5–2°2–5°5–10°>10°050 w=771.3 h=247 svg=true traces=2 heat=0
+     plot  −2−1.5−1−0.500.511.52−2−1012凸起凹陷台阶y = xtrue amplitude / mmme w=772.3 h=247 svg=true traces=4 heat=0
+     plot  404550556000.010.020.030.04凸起凹陷台阶pipe radius / mm|amplitude  w=771.3 h=247 svg=true traces=3 heat=0
+
+== 12-deeplink-bad  (2592 ms)  note: ready {"root":true,"plots":36,"loading":0,"panes":5} tab 1检测回放 time 24.0 s / 24.0 s gt 真值叠加 · 开
+   state {"url":"http://127.0.0.1:50332/?tab=nope&frame=99999&gt=1","activeTab":"1检测回放","timeLabel":"24.0 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["replay"],"downloads":0}
+   viewport {"w":1658,"h":952,"docW":1658,"docH":952}
+   issue kinds {}
+     panel 环光图像与径向偏差                          x=20.7 y=200.6 w=920 h=308.3
+     panel 管壁三维点云                             x=20.7 y=518.8 w=920 h=366.8
+     panel 同步传感器                              x=950.7 y=200.6 w=686.6 h=218
+     panel 缺陷判定                               x=950.7 y=428.6 w=686.6 h=176
+     panel 惯导与轮速                              x=950.7 y=614.6 w=686.6 h=271
+     plot  环光图像与径向偏差                          w=890 h=251.3 svg=true traces=3 heat=0
+     plot  管壁三维点云                             w=890 h=274.8 svg=true traces=1 heat=0
+     plot  惯导与轮速                              w=656.6 h=213 svg=true traces=6 heat=0
+
+== 13-narrow  (3479 ms)  note: viewport 1280x900
+   state {"url":"http://127.0.0.1:50332/","activeTab":"1检测回放","timeLabel":"4.4 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["replay"],"downloads":0}
+   viewport {"w":1280,"h":900,"docW":1280,"docH":900}
+   issue kinds {}
+     panel 环光图像与径向偏差                          x=16 y=192.6 w=708.9 h=290.7
+     panel 管壁三维点云                             x=16 y=493.3 w=708.9 h=345.3
+     panel 同步传感器                              x=734.9 y=192.6 w=529.1 h=218
+     panel 缺陷判定                               x=734.9 y=420.6 w=529.1 h=176
+     panel 惯导与轮速                              x=734.9 y=606.6 w=529.1 h=232
+     plot  环光图像与径向偏差                          w=678.9 h=233.7 svg=true traces=6 heat=0
+     plot  管壁三维点云                             w=678.9 h=253.3 svg=true traces=3 heat=0
+     plot  惯导与轮速                              w=499.1 h=174 svg=true traces=6 heat=0
+
+== 14-narrow-tabs  (2902 ms)  note: profile + bench at 1280
+   state {"url":"http://127.0.0.1:50332/","activeTab":"4工况评测","timeLabel":"4.4 s / 24.0 s","gtBtn":"真值叠加 · 开","copyLink":"复制链接","play":"▶ 播放","reportBtn":"导出报告","cloudActive":["cm-cum"],"help":"none","visiblePanes":["bench"],"downloads":0}
+   viewport {"w":1280,"h":900,"docW":1280,"docH":900}
+   issue kinds {}
+     panel 50/50 · 100%50/50 · 100%50/50 · 100%凸起凹陷台阶020406080100联合匹配率  x=16 y=308.6 w=619 h=272
+     panel 00.010.020.030.040102030401500000≤0.5°0.5–2°2–5°5–10°>10°050 x=645 y=308.6 w=619 h=272
+     panel −2−1012−2−1012凸起凹陷台阶y = xtrue amplitude / mmmeasured amplitu x=16 y=590.6 w=619 h=272
+     panel 404550556000.010.020.030.04凸起凹陷台阶pipe radius / mm|amplitude  x=645 y=590.6 w=619 h=272
+     panel 代表帧                                x=16 y=872.6 w=1248 h=226
+     panel 试验明细                               x=16 y=1108.6 w=1248 h=430
+     plot  50/50 · 100%50/50 · 100%50/50 · 100%凸起凹陷台阶020406080100联合匹配率  w=588 h=247 svg=true traces=1 heat=0
+     plot  00.010.020.030.040102030401500000≤0.5°0.5–2°2–5°5–10°>10°050 w=587 h=247 svg=true traces=2 heat=0
+     plot  −2−1012−2−1012凸起凹陷台阶y = xtrue amplitude / mmmeasured amplitu w=588 h=247 svg=true traces=4 heat=0
+     plot  404550556000.010.020.030.04凸起凹陷台阶pipe radius / mm|amplitude  w=587 h=247 svg=true traces=3 heat=0

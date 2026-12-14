@@ -19,11 +19,11 @@ from .pipe_scene import baseline_radius, radius_at
 
 
 def rho_from_radius(radius_mm, cam: CameraSpec, cone: ConeMirrorSpec):
-    return cone.scale(cam) * (np.asarray(radius_mm, dtype=float) - cone.cone_radius_mm)
+    return cone.scale(cam) * (np.asarray(radius_mm, dtype=float) - cone.cone_radius_mm) + cone.rho_center_px
 
 
 def radius_from_rho(rho_px, cam: CameraSpec, cone: ConeMirrorSpec):
-    return cone.cone_radius_mm + np.asarray(rho_px, dtype=float) / cone.scale(cam)
+    return cone.cone_radius_mm + (np.asarray(rho_px, dtype=float) - cone.rho_center_px) / cone.scale(cam)
 
 
 def _background(cam: CameraSpec, rng):
@@ -104,7 +104,7 @@ def render_frame(pipe: PipeSpec, cam: CameraSpec, cone: ConeMirrorSpec,
                  z_est_mm: float | None = None) -> RenderResult:
     theta = np.linspace(0.0, 2.0 * np.pi, 1440, endpoint=False)
     r_true = radius_at(theta, np.full_like(theta, z_mm), pipe)
-    rho = rho_from_radius(r_true, cam, cone) + cone.rho_center_px
+    rho = rho_from_radius(r_true, cam, cone)
 
     img = _background(cam, rng)
 

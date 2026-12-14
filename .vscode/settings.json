@@ -1,5 +1,5 @@
 {
-  "python.defaultInterpreterPath": "C:\\Users\\wanga\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+  "python.defaultInterpreterPath": "${userHome}\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
   "python.analysis.extraPaths": [
     "${workspaceFolder}",
     "${workspaceFolder}\\.venv-open3d\\Lib\\site-packages"

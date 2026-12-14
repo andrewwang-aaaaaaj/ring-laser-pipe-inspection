@@ -95,17 +95,12 @@ class ConeMirrorSpec:
     rho_center_px: float = 0.0
     reflectivity: float = 0.92
 
-    @property
-    def rho_per_mm(self) -> float:
-        import math
-        return self.rho_center_px or 1.0  # replaced by helper below
-
     def scale(self, camera: CameraSpec) -> float:
         import math
         return camera.fx / (2.0 * self.camera_to_cone_mm * math.tan(math.radians(self.half_angle_deg)))
 
     def offset(self, camera: CameraSpec) -> float:
-        return -self.scale(camera) * self.cone_radius_mm
+        return self.rho_center_px - self.scale(camera) * self.cone_radius_mm
 
     def to_dict(self, camera: CameraSpec):
         d = asdict(self)

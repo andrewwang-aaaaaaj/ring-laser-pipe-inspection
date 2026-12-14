@@ -5,7 +5,7 @@
       "name": "Engineering: build dataset + inspection",
       "type": "debugpy",
       "request": "launch",
-      "python": "C:\\Users\\wanga\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+      "python": "${env:USERPROFILE}\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
       "program": "${workspaceFolder}\\run_engineering.py",
       "cwd": "${workspaceFolder}",
       "env": {
@@ -15,28 +15,17 @@
       "justMyCode": false
     },
     {
-      "name": "Replay: Dash console",
-      "type": "debugpy",
+      "name": "3D scaner · Windows 桌面版",
+      "type": "clr",
       "request": "launch",
-      "python": "${workspaceFolder}\\.venv-open3d\\Scripts\\python.exe",
-      "program": "${workspaceFolder}\\src\\engineering\\replay_app.py",
-      "cwd": "${workspaceFolder}",
-      "env": {
-        "PYTHONPATH": "${workspaceFolder}"
-      },
-      "console": "integratedTerminal",
-      "justMyCode": false,
-      "serverReadyAction": {
-        "pattern": "Replay console: (http://127\\.0\\.0\\.1:8050/)",
-        "uriFormat": "%s",
-        "action": "openExternally"
-      }
+      "program": "${workspaceFolder}\\..\\3D scaner.exe",
+      "cwd": "${workspaceFolder}\\.."
     },
     {
       "name": "Benchmark: 50 random cases",
       "type": "debugpy",
       "request": "launch",
-      "python": "C:\\Users\\wanga\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+      "python": "${env:USERPROFILE}\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
       "module": "src.engineering.benchmark",
       "cwd": "${workspaceFolder}",
       "env": {

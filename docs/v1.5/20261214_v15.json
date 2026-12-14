@@ -1,0 +1,31 @@
+{
+  "seed": 20261214,
+  "located": 150,
+  "trials": 50,
+  "defect_instances": 150,
+  "all_three_correct_trials": 50,
+  "trial_accuracy": 1.0,
+  "detected": 150,
+  "detection_rate": 1.0,
+  "type_accuracy": 1.0,
+  "amplitude_mae_mm": 0.0117,
+  "angle_mae_deg": 0.0373,
+  "false_positives_per_frame": 0.0,
+  "by_kind": {
+    "bump": {
+      "n": 50,
+      "detected": 50,
+      "rate": 1.0
+    },
+    "dent": {
+      "n": 50,
+      "detected": 50,
+      "rate": 1.0
+    },
+    "step": {
+      "n": 50,
+      "detected": 50,
+      "rate": 1.0
+    }
+  }
+}

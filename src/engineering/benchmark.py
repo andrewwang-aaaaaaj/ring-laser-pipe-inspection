@@ -16,7 +16,7 @@ from __future__ import annotations
 import csv
 import json
 import math
-import tempfile
+from io import BytesIO
 from dataclasses import replace
 from pathlib import Path
 
@@ -75,7 +75,9 @@ def _make_pipe(rng):
     )
 
 
-def run_benchmark(n_trials: int = 50, out_dir: str | Path | None = None):
+def run_benchmark(n_trials: int = 50, out_dir: str | Path | None = None, seed: int = 20261207):
+    if n_trials < 1:
+        raise ValueError("trials must be positive")
     out = Path(out_dir or "outputs_engineering/benchmark50")
     out.mkdir(parents=True, exist_ok=True)
     case_dir = out / "cases"
@@ -83,7 +85,7 @@ def run_benchmark(n_trials: int = 50, out_dir: str | Path | None = None):
 
     cam0 = CameraSpec()
     cone0 = ConeMirrorSpec()
-    rng = np.random.default_rng(20261207)
+    rng = np.random.default_rng(seed)
 
     trials = []
     for ti in range(n_trials):
@@ -113,31 +115,19 @@ def run_benchmark(n_trials: int = 50, out_dir: str | Path | None = None):
                 result.image.astype(np.float32) + rr.normal(0.0, float(rng.uniform(0.5, 2.5)), result.image.shape),
                 0, 255,
             ).astype(np.uint8)
-            with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as fh:
-                tmp = Path(fh.name)
-            Image.fromarray(img).save(tmp, quality=92)
+            stream = BytesIO()
+            Image.fromarray(img).save(stream, format="JPEG", quality=92)
+            stream.seek(0)
+            theta, _, radius, _, _ = extract_ring(stream, cam, cone)
+            fit, _, _ = _fourier_baseline(theta, radius)
+            dets = detect_defects(theta, radius - fit, z)
 
-            try:
-                theta, rho, radius, valid, peak = extract_ring(tmp, cam, cone)
-                fit, coef, mask = _fourier_baseline(theta, radius)
-                delta = radius - fit
-                dets = detect_defects(theta, delta, z)
-                err = None
-            except Exception as exc:  # noqa: BLE001
-                dets = []
-                err = repr(exc)
-            finally:
-                tmp.unlink(missing_ok=True)
-
-            match = None
-            for det in dets:
-                if _angle_err(det["theta_deg"], d.theta_deg) <= 12.0 and det["kind"] == d.kind:
-                    match = det
-                    break
-            # If no exact-kind match, keep the nearest detection for diagnosis.
-            nearest = None
-            if dets:
-                nearest = min(dets, key=lambda q: _angle_err(q["theta_deg"], d.theta_deg))
+            # One labelled feature per frame. Associate by geometry alone so a
+            # wrong class cannot be hidden by picking a more distant candidate.
+            nearest = min(dets, key=lambda q: _angle_err(q["theta_deg"], d.theta_deg), default=None)
+            located = nearest is not None and _angle_err(nearest["theta_deg"], d.theta_deg) <= 12.0
+            match = nearest if located and nearest["kind"] == d.kind else None
+            err = "" if match else ("wrong type" if located else "outside 12 deg" if nearest else "no candidate")
 
             row = {
                 "trial": ti,
@@ -148,6 +138,7 @@ def run_benchmark(n_trials: int = 50, out_dir: str | Path | None = None):
                 "z_true": round(float(d.z_mm), 2),
                 "amp_true": round(float(d.amplitude_mm), 3),
                 "detected": int(match is not None),
+                "located": int(located),
                 "kind_detected": match["kind"] if match else (nearest["kind"] if nearest else ""),
                 "theta_det": match["theta_deg"] if match else (nearest["theta_deg"] if nearest else None),
                 "amp_det": match["amplitude_mm"] if match else (nearest["amplitude_mm"] if nearest else None),
@@ -170,6 +161,7 @@ def run_benchmark(n_trials: int = 50, out_dir: str | Path | None = None):
 
     flat = [r for t in trials for r in t["rows"]]
     detected = [r for r in flat if r["detected"]]
+    located_rows = [r for r in flat if r["located"]]
     matched_trials = sum(1 for t in trials if all(r["detected"] for r in t["rows"]))
     by_kind = {}
     for kind in ("bump", "dent", "step"):
@@ -180,16 +172,18 @@ def run_benchmark(n_trials: int = 50, out_dir: str | Path | None = None):
             "rate": round(sum(r["detected"] for r in part) / max(1, len(part)), 4),
         }
     metrics = {
+        "seed": seed,
+        "located": len(located_rows),
         "trials": n_trials,
         "defect_instances": len(flat),
         "all_three_correct_trials": matched_trials,
         "trial_accuracy": round(matched_trials / max(1, n_trials), 4),
         "detected": len(detected),
         "detection_rate": round(len(detected) / max(1, len(flat)), 4),
-        "type_accuracy": round(sum(1 for r in detected if r["kind_detected"] == r["defect"]) / max(1, len(detected)), 4),
-        "amplitude_mae_mm": round(float(np.mean([r["amp_err"] for r in detected])) if detected else 0.0, 4),
-        "angle_mae_deg": round(float(np.mean([r["theta_err"] for r in detected])) if detected else 0.0, 4),
-        "false_positives_per_frame": round(float(np.mean([max(0, r["n_det"] - 1) for r in flat])), 3),
+        "type_accuracy": round(len(detected) / len(located_rows), 4) if located_rows else None,
+        "amplitude_mae_mm": round(float(np.mean([r["amp_err"] for r in detected])), 4) if detected else None,
+        "angle_mae_deg": round(float(np.mean([r["theta_err"] for r in detected])), 4) if detected else None,
+        "false_positives_per_frame": round(float(np.mean([r["n_det"] - r["located"] for r in flat])), 3),
         "by_kind": by_kind,
     }
     (out / "summary.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -212,6 +206,7 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="Run randomized ring-laser benchmark.")
     parser.add_argument("--trials", type=int, default=50)
+    parser.add_argument("--seed", type=int, default=20261207)
     parser.add_argument("--out", default="outputs_engineering/benchmark50")
     args = parser.parse_args()
-    run_benchmark(n_trials=args.trials, out_dir=args.out)
+    run_benchmark(n_trials=args.trials, out_dir=args.out, seed=args.seed)
