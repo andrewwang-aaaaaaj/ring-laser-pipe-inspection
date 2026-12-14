@@ -8,7 +8,7 @@ using System.Windows.Media.Imaging;
 using System.Reflection;
 
 [assembly: AssemblyTitle("3D scaner · 管道检测")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.2.1.0")]
 [assembly: AssemblyProduct("3D scaner")]
 namespace Scaner {
 public class Feature {
@@ -119,8 +119,8 @@ public partial class Scan {
             return bytes;
         }
     }
-    public static Scan Load(string file=null) {
-        using(Stream src=file==null?Asset("demo.rscan"):File.OpenRead(file))
+    public static Scan Load(string file) {
+        using(Stream src=File.OpenRead(file))
         using(var zip=new ZipArchive(src,ZipArchiveMode.Read)){
             var data=Get(zip,"scan.json",16*1024*1024);
             var ser=new DataContractJsonSerializer(typeof(Scan),new DataContractJsonSerializerSettings{MaxItemsInObjectGraph=3000000});

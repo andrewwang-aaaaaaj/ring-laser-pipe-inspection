@@ -12,15 +12,13 @@ using static Scaner.Theme;
 
 namespace Scaner {
 internal partial class Main {
-    void Acquire(){
+    void Acquire()=>AcquireFrom(null);
+    void AcquireFrom(string folder){
         Pause();
         if(!CanReplace())return;
         var setup=new Acquisition(this);
-        if(setup.ShowDialog()==true&&setup.Result!=null){
-            var win=new Main(setup.Result){Width=Width,Height=Height,WindowState=WindowState,unsaved=true};
-            unsaved=false;
-            win.Show();Application.Current.MainWindow=win;Close();
-        }
+        if(folder!=null)setup.UseFolder(folder);
+        if(setup.ShowDialog()==true&&setup.Result!=null)ReplaceWindow(new Main(setup.Result){unsaved=true});
     }
     bool unsaved;
     bool CanReplace(){
@@ -86,16 +84,20 @@ internal partial class Main {
         void PickFolder(){
             using(var d=new System.Windows.Forms.FolderBrowserDialog{Description="选择 JPG、PNG 或 BMP 所在文件夹",ShowNewFolderButton=false}){
                 if(d.ShowDialog()!=System.Windows.Forms.DialogResult.OK)return;
-                folder.Text=d.SelectedPath;
-                timeline.Text="";imu.Text="";
-                string camera=Path.GetDirectoryName(folder.Text);
-                string stamps=Path.Combine(camera??"","timestamps.csv");
-                if(Path.GetFileName(folder.Text)=="images"&&File.Exists(stamps)){
-                    timeline.Text=stamps;
-                    string csv=Path.Combine(Path.GetDirectoryName(camera)??"","imu","imu.csv");
-                    if(File.Exists(csv))imu.Text=csv;
-                }
+                UseFolder(d.SelectedPath);
             }
+        }
+        internal void UseFolder(string path){
+            folder.Text=path;timeline.Text="";imu.Text="";
+            string camera=Path.GetDirectoryName(path);
+            if(camera==null||!Path.GetFileName(path).Equals("images",StringComparison.OrdinalIgnoreCase))return;
+            string stamps=Path.Combine(camera,"timestamps.csv");
+            if(!File.Exists(stamps))return;
+            timeline.Text=stamps;
+            string parent=Path.GetDirectoryName(camera);
+            if(parent==null)return;
+            string csv=Path.Combine(parent,"imu","imu.csv");
+            if(File.Exists(csv))imu.Text=csv;
         }
         void Head(string label){
             var t=T(label,14,Accent,true);t.Margin=new Thickness(0,13,0,5);setup.Children.Add(t);

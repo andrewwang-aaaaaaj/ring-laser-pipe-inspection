@@ -41,9 +41,9 @@ internal partial class Main:Window {
     TextBlock ledgerCount,trialCount;
     string currentPath;
     bool syncing;
-    public Main(Scan scan,string file=null){
+    public Main(Scan scan=null,string file=null){
         Data=scan;currentPath=file;
-        Title="3D scaner   /   管道内壁检测     2.2";
+        Title="3D scaner   /   管道内壁检测     2.2.1";
         Background=B(Bg);Foreground=B(Ink);
         FontFamily=new FontFamily("Microsoft YaHei UI, Segoe UI");FontSize=13;
         Width=Math.Min(1540,SystemParameters.WorkArea.Width*.96);
@@ -51,8 +51,8 @@ internal partial class Main:Window {
         MinWidth=1000;MinHeight=650;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         UseLayoutRounding=true;
         using(var stream=Scan.Asset("logo.png"))Icon=Scan.Decode(stream,64);
-        if(scan.Job){names[3]="逐帧记录";Truth=false;}
-        Index=scan.Job?0:Math.Min(22,Last);
+        if(scan?.Job==true){names[3]="逐帧记录";Truth=false;}
+        Index=0;
         clock.Tick+=(_,e)=>{Seek(Index==Last?0:Index+1,false);Rate();};
         PreviewKeyDown+=Keys;
         Closing+=(_,e)=>{if(!CanReplace())e.Cancel=true;};
@@ -412,7 +412,7 @@ internal partial class Main:Window {
         Seek(target);
     }
     void Step(int n){Seek(Index+n);}
-    void Pause(){clock.Stop();play.Content="▶  播放";}
+    void Pause(){clock.Stop();if(play!=null)play.Content="▶  播放";}
     void Rate(){
         if(speeds.SelectedIndex<0||Last==0)return;
         int k=Math.Min(Index,Last-1);
@@ -421,11 +421,18 @@ internal partial class Main:Window {
     }
     void TogglePlay(){if(Last==0)return;if(clock.IsEnabled){Pause();return;}if(page>1)Select(0);Rate();play.Content="Ⅱ  暂停";clock.Start();}
     void Keys(object sender,KeyEventArgs e){
+        if(Keyboard.Modifiers==ModifierKeys.Control){
+            if(e.Key==Key.N){e.Handled=true;Acquire();}
+            else if(e.Key==Key.O){e.Handled=true;Open();}
+            else if(e.Key==Key.W&&Data!=null){e.Handled=true;EndTask();}
+            return;
+        }
         if(Keyboard.Modifiers!=ModifierKeys.None)return;
+        if(Data==null){if(e.Key==Key.H){e.Handled=true;Help();}return;}
         if(speeds.IsDropDownOpen||ledgerFilter.IsDropDownOpen||trialFilter.IsDropDownOpen)return;
         if(e.Key>=Key.D1&&e.Key<=Key.D5)Select((int)e.Key-(int)Key.D1);
         else switch(e.Key){
-            case Key.F6:Switch((Layout+1)%Names.Length);break;case Key.Space:TogglePlay();break; case Key.Left:Step(-1);break;case Key.Right:Step(1);break;
+            case Key.Space:TogglePlay();break; case Key.Left:Step(-1);break;case Key.Right:Step(1);break;
             case Key.Home:Seek(0);break;case Key.End:Seek(Last);break;case Key.G:ToggleTruth();break;
             case Key.C:SetMode((Mode+1)%3);break;case Key.H:Help();break;
             case Key.PageDown:Jump(1);break;case Key.PageUp:Jump(-1);break;default:return;
@@ -434,16 +441,30 @@ internal partial class Main:Window {
     }
     void Help(){
         Pause();
-        MessageBox.Show(this,"新建检测    选择图像目录、实时目录或局域网 TCP。\n计算完成后点击查看结果，可保存 .rscan 任务。\n\nF6    切换界面布局（自动记住）\n1 – 5    切换工作区\n空格    播放或暂停\n← / →    逐帧回放\nHome / End    首帧或末帧\nPageUp / PageDown    上一处或下一处缺陷\nG    真值叠加      C    点云范围\n\n点云可用鼠标拖动、滚轮缩放，双击复位。\n展开图和轴向趋势支持点击定位。台账支持双击定位。\n\nCSV 导出当前剖面、完整台账或全部工况（检测任务导出逐帧记录）。PDF 包含当前帧和完整缺陷记录。\n打开数据可切换到其他 .rscan 数据包。重启恢复内置数据。","3D scaner  2.2   ·   使用帮助");
+        MessageBox.Show(this,"新建检测    选择图像目录、实时目录或局域网 TCP。\n计算完成后点击查看结果，可保存 .rscan 任务。\n\nCtrl+N 新建检测    Ctrl+O 打开任务    Ctrl+W 关闭任务\n1 – 5    切换工作区\n空格    播放或暂停\n← / →    逐帧回放\nHome / End    首帧或末帧\nPageUp / PageDown    上一处或下一处缺陷\nG    真值叠加      C    点云范围\n\n点云可用鼠标拖动、滚轮缩放，双击复位。\n展开图和轴向趋势支持点击定位。台账支持双击定位。\n\nCSV 导出当前剖面、完整台账或全部工况（检测任务导出逐帧记录）。PDF 包含当前帧和完整缺陷记录。\n每次启动均为空白，使用“打开任务”加载已保存的 .rscan 文件。","3D scaner  2.2.1   ·   使用帮助");
     }
     void Open(){
         Pause();
         var dialog=new OpenFileDialog{Filter="管道扫描数据 (*.rscan)|*.rscan"};
-        if(dialog.ShowDialog(this)!=true||!CanReplace())return;
+        if(dialog.ShowDialog(this)==true)OpenTask(dialog.FileName);
+    }
+    void OpenTask(string file){
         try{
-            var win=new Main(Scan.Load(dialog.FileName),dialog.FileName);
-            win.Show();Application.Current.MainWindow=win;unsaved=false;Close();
+            var scan=Scan.Load(file);
+            if(CanReplace())ReplaceWindow(new Main(scan,file));
         }catch(Exception ex){MessageBox.Show(this,"无法打开扫描数据。请检查版本和内容。\n"+ex.Message);}
+    }
+    void EndTask(){
+        Pause();
+        if(CanReplace())ReplaceWindow(new Main());
+    }
+    void ReplaceWindow(Main next){
+        next.Width=Width;next.Height=Height;
+        if(WindowState==WindowState.Normal){
+            next.WindowStartupLocation=WindowStartupLocation.Manual;next.Left=Left;next.Top=Top;
+        }
+        next.WindowState=WindowState;
+        next.Show();Application.Current.MainWindow=next;unsaved=false;Close();
     }
 }
 }

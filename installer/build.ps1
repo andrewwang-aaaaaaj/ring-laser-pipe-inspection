@@ -28,11 +28,10 @@ try {
         throw 'WiX UI package checksum failed.'
     }
     Expand-Archive -LiteralPath $package -DestinationPath "$tools\ui" -Force
-    $guide = Get-Content -LiteralPath 'docs\v2.2\接入指南.md' -Raw -Encoding utf8
+    $guide = Get-Content -LiteralPath 'docs\v2.2.1\接入指南.md' -Raw -Encoding utf8
     $guide = $guide -replace '\[([^\]]+)\]\([^\)]+\)', '$1' -replace '(?m)^#+ ','' -replace '\*\*',''
     $guide = $guide -replace '(?m)^```[a-z]*\r?\n',''
     $guide = $guide -replace '(?m)^批量界面 · .*\r?\n',''
-    $guide = $guide.Replace('项目示例图片','项目源码仓库中的示例图像目录（需生成仿真数据）')
     [IO.File]::WriteAllText("$stage\guide.txt",($guide -replace '\r?\n', "`r`n"),[Text.UTF8Encoding]::new($true))
     $name = "3D-scaner-$version-win-x64.msi"
     $msi = Join-Path $OutputDir $name

@@ -7,6 +7,10 @@
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <Icon Id="Scanner.ico" SourceFile="assets\icon.ico" />
     <Property Id="ARPPRODUCTICON" Value="Scanner.ico" />
+    <Property Id="INSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="ExistingFolder" Root="HKCU" Key="Software\RingLaserInspection\3D scaner"
+                      Name="InstallPath" Type="directory" Bitness="always64" />
+    </Property>
     <Property Id="NETFXRELEASE">
       <RegistrySearch Id="NetFramework" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"
                       Name="Release" Type="raw" Bitness="always64" />
@@ -33,8 +37,8 @@
       <Component Id="Examples" Directory="RECEIVERTOOLS" Guid="62539EDF-9DBF-4398-AA65-CE9CDA3112EC">
         <File Id="Guide" Name="接入指南.txt" Source="build\installer\guide.txt" />
         <File Id="Sender" Source="tools\send_scan.py" />
-        <File Id="ImuCSV" Source="docs\v2.2\imu.csv" />
-        <File Id="TimeCSV" Source="docs\v2.2\timestamps.csv" />
+        <File Id="ImuCSV" Source="docs\v2.2.1\imu.csv" />
+        <File Id="TimeCSV" Source="docs\v2.2.1\timestamps.csv" />
         <RegistryValue Root="HKCU" Key="Software\RingLaserInspection\3D scaner" Name="Acquisition" Value="[RECEIVERTOOLS]" Type="string" KeyPath="yes" />
         <RemoveFolder Id="RemoveTools" On="uninstall" />
       </Component>

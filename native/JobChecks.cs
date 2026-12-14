@@ -33,7 +33,6 @@ internal partial class Main {
         string output=Path.Combine(folder,"test.rscan");scan.SaveJob(output);
         var loaded=Scan.Load(output);
         Require(loaded.Job&&loaded.frames.Length==121&&loaded.Ledger.All(x=>x.Status=="待复核")&&loaded.frames[22].D.SequenceEqual(scan.frames[22].D),"roundtrip");
-        Switch(1,false);
         var dialog=new Acquisition(this){Opacity=0,ShowInTaskbar=false,Width=1110,Height=770,WindowStartupLocation=WindowStartupLocation.Manual,Left=-3500};
         dialog.Show();dialog.DisplayTest(job,false);Shot(dialog,"batch");dialog.DisplayTest(job,true);Shot(dialog,"network");dialog.Close();
         var win=new Main(loaded){Opacity=0,ShowInTaskbar=false,Width=1440,Height=920,Left=-3400,WindowStartupLocation=WindowStartupLocation.Manual};
@@ -41,7 +40,7 @@ internal partial class Main {
         for(int i=0;i<5;i++){win.Select(i);Shot(win,"job"+i);}
         foreach(int k in new[]{0,2,3})win.Csv(Path.Combine(folder,"job"+k+".csv"),k);
         win.Report(Path.Combine(folder,"job.pdf"));
-        win.Switch(3,false);win.Switch(1,false);win.Close();
+        win.Close();
         byte[] data=job.Frames[22].Jpeg;
         var fixedJob=new Job(new CaptureOptions{PositionMode=2,Step=15});
         fixedJob.Add(data,"a",0,null,null);fixedJob.Seen++;fixedJob.Add(data,"b",.3,null,null);

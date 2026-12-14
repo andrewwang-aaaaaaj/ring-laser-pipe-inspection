@@ -1,14 +1,9 @@
-param([string]$Output, [switch]$ReuseData)
+param([string]$Output)
 $ErrorActionPreference='Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Push-Location $root
 try {
     if (!$Output) { $Output = Join-Path (Split-Path $root -Parent) '3D scaner.exe' }
-    $demo = Join-Path $root 'build\native\demo.rscan'
-    if (!$ReuseData -or !(Test-Path -LiteralPath $demo)) {
-        & .\tools\engineering_python.bat native\pack.py
-        if ($LASTEXITCODE) { throw "Cannot build data bundle." }
-    }
     $sdk = (dotnet --list-sdks | Select-Object -Last 1)
     if ($sdk -notmatch '^(\S+) \[(.+)\]') { throw 'A .NET SDK with Roslyn is required.' }
     $compiler = Join-Path $Matches[2] "$($Matches[1])\Roslyn\bincore\csc.dll"
@@ -17,7 +12,7 @@ try {
     $references = foreach ($name in $refs) { "/reference:$refRoot\$name.dll" }
     $code = (Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs').FullName
     $stage = Join-Path $root 'build\native\scanner.exe'
-    dotnet $compiler /nologo /nostdlib+ /langversion:latest /target:winexe /platform:x64 /optimize+ /deterministic+ /codepage:65001 /win32icon:assets\icon.ico "/resource:$demo,demo.rscan" /resource:assets\icon_64.png,logo.png "/out:$stage" @references @code
+    dotnet $compiler /nologo /nostdlib+ /langversion:latest /target:winexe /platform:x64 /optimize+ /deterministic+ /codepage:65001 /win32icon:assets\icon.ico /resource:assets\icon_64.png,logo.png "/out:$stage" @references @code
     if ($LASTEXITCODE) { throw 'Compilation failed.' }
     Copy-Item -LiteralPath $stage -Destination $Output -Force
     Get-Item -LiteralPath $Output | Select-Object FullName,Length
