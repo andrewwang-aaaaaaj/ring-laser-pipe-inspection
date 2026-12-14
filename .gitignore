@@ -21,3 +21,23 @@ _exe_out.log
 _exe_err.log
 tools/ui_styles/
 .venv-sim/
+
+# Local presentations and meeting material
+*.ppt
+*.pptx
+*.ppsx
+*.key
+*组会*
+*汇报*
+*答辩*
+*会议纪要*
+*会议材料*
+*会议记录*
+*内部材料*
+*演示文稿*
+*meeting*
+*slides*
+/make_ppt_assets.py
+/make_defect_library.py
+/docs/case_montage.png
+/docs/defect_library.png

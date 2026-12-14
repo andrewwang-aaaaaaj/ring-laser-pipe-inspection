@@ -58,3 +58,7 @@ Get-Content "$qa\verified.txt"
 ## 生成 Windows 安装包
 
 先按上文生成 EXE，再从仓库根目录运行 `.\installer\build.ps1`。脚本从 EXE 读取版本号，首次构建会下载 WiX 5.0.2 和固定校验值的 UI 扩展。MSI 和 SHA-256 文件默认输出至仓库上一层。可用 `-AppExe` 和 `-OutputDir` 自定义输入输出路径。发布新版本前请更新程序版本，保持安装包 UpgradeCode 不变。
+
+## 开源许可
+
+本项目采用 [MIT 许可证](LICENSE)。
